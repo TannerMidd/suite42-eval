@@ -219,6 +219,13 @@ class SuiteTests(unittest.TestCase):
                     'unknown_finish': b'data: {"choices":[{"finish_reason":"private"}]}',
                     'choice_error': b'data: {"choices":[{"error":"private","finish_reason":"stop"}]}',
                     'delta_error': b'data: {"choices":[{"delta":{"error":"private"},"finish_reason":"stop"}]}',
+                    'duplicate_finish': (b'data: {"choices":[{"finish_reason":{"error":"private"},'
+                                         b'"finish_reason":"stop"}]}'),
+                    'duplicate_delta': (b'data: {"choices":[{"delta":{"error":"private"},'
+                                        b'"delta":{},"finish_reason":"stop"}]}'),
+                    'duplicate_choices': (b'data: {"choices":[{"error":"private"}],'
+                                          b'"choices":[{"finish_reason":"stop"}]}'),
+                    'invalid_constant': b'data: {"choices":[{"finish_reason":"stop","index":NaN}]}',
                 }.get(kind,b'')
                 response.readline.side_effect=[chunk,b'data: [DONE]']
                 connections.append(conn)
@@ -250,7 +257,8 @@ class SuiteTests(unittest.TestCase):
                 self.assertIn(status,[c['status'] for c in wire['calls']])
                 self.assertNotIn('complete',[c['status'] for c in wire['calls']])
         for kind in ('malformed','explicit','invalid','validation','object_finish','unknown_finish',
-                     'choice_error','delta_error'):
+                     'choice_error','delta_error','duplicate_finish','duplicate_delta',
+                     'duplicate_choices','invalid_constant'):
             for order in [('rate',kind),(kind,'rate')]:
                 with self.subTest(order=order):
                     asyncio.run(exercise(order))

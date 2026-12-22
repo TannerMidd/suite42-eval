@@ -108,6 +108,17 @@ CORE = ['read', 'bash', 'edit', 'write']
 PI_SCHEMA = '2cf564c1a1db440e7e2f96fc8979cfce312ad24528b169231aa42d1400b80d64'
 
 
+def event_object(pairs):
+    # JSON's usual last-key-wins behavior could hide an error in any nested object.
+    obj = dict(pairs)
+    require(len(obj) == len(pairs), 'Duplicate provider event field')
+    return obj
+
+
+def invalid_number(_):
+    raise ProtocolError('Non-JSON provider numeric constant')
+
+
 def known_finish(reason):
     return isinstance(reason, str) and reason in ('stop', 'length', 'tool_calls', 'content_filter', 'function_call')
 
@@ -297,7 +308,7 @@ class Broker:
                     require(known_finish(finish), 'No recognized finish marker')
                     await send(dict(type='chunk', id=key, data=text + '\n'))
                     break
-                chunk = json.loads(raw)
+                chunk = json.loads(raw, object_pairs_hook=event_object, parse_constant=invalid_number)
                 require(isinstance(chunk, dict), 'Invalid provider event')
                 if 'error' in chunk:
                     raise ProviderStreamError()
