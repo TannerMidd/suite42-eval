@@ -1,89 +1,191 @@
-# Suite42 · fresh 4-arm evaluation
+# Suite42
 
-Private review draft. Do not publish until the rights holder confirms release terms. See [NOTICES.md](NOTICES.md).
+Run the same 42 SWE-bench Verified issues through **Base Pi, Pi Pocket, Pocket bare and Pi Roam**. Each arm gets 3 independent attempts per issue: 126 slots per arm, 504 in all. The harness checks the clients and graders offline before it permits a paid run.
 
-42 SWE-bench Verified tasks × 3 passes × 4 arms = **504 fresh slots**. This is an availability-constrained, Django-heavy sample (31 Django, 6 SymPy, 3 xarray, 2 pytest), not a full Verified score. The harness does not import prior runs or benchmark answers. It has no remote dashboard, uploader or automatic paid mode.
+**Start here:** the unit tests and plan need no Docker images, dataset or API key. A full run needs a **Roam-enabled Pi Pocket development checkout**. The release tag `v0.36.12` alone lacks the required Roam API. This repository does not include that checkout, benchmark data, model answers or a hosted dashboard.
 
-## Conditions
+## Results from one complete run
 
-| Arm | Native path | Effective profile |
-| --- | --- | --- |
-| `base` | Pi 1.10.0 `dist/bundle/cli.js --mode json` | Upstream prompt and native `read, bash, edit, write`; exact schema pin. |
-| `pocket` | Pi Pocket 0.36.12 `bin/pi-pocket.js --desktop` | Clean desktop defaults, normal `/api/sessions`, `/configure` and `/submit`. |
-| `roam` | Same Pocket commit and profile | Local `/api/roam/v1`: select `this_device`, create `/testbed` session, PATCH config, POST `followUp`. Check the target and mapped Pocket conversation. No remote worker. |
-| `pocket-bare` | Same Pocket server and web API | Disable all optional extension modules in a fresh native `ConfigStore`. Require only `prompt.ts` active and only the 4 Pi Durable coding tools. Substitute the exact CLI system content, as described below. |
+All 504 slots received a grade. No attempt was retried, so first and final scores were identical.
 
-The required Pocket `prompt.ts` cannot be switched off. **Bare is an adapted control, not Pi CLI.** Before each bare attempt the runner opens a separate, offline native Pi CLI on the same image, task and input. It captures the opening system content before any provider call. For the bare owner only, the broker replaces only the original system content with that value, leaving the Pocket model request and native schemas otherwise intact. Raw system text is not exported. Private proof includes both system hashes, tool order, full and per-tool schema hashes, and enabled/disabled module lists. CLI and bare system content must match exactly. Tool names match, but native Durable order (`read, write, edit, bash`) and each schema differ. Pocket still owns the conversation, settlement and automatic titles. Pocket and Roam use the same default modules and must have matching probe prompt/tool signatures. Title behavior can differ by API. No human answers or automatic approvals.
+| Arm | Resolved / planned | Rate | Model requests | Estimated USD |
+| --- | ---: | ---: | ---: | ---: |
+| Base Pi | 104 / 126 | 82.5% | 1,698 | ≥ 1.185 |
+| Pi Pocket | 103 / 126 | 81.7% | 2,065 | ≥ 1.374 |
+| Pocket bare | 104 / 126 | 82.5% | 1,858 | 1.156 |
+| Pi Roam | 100 / 126 | 79.4% | 2,006 | ≥ 1.379 |
 
-The input is the pinned UTF-8 `instruction.md`, with native outer whitespace trimming only. Issue order is fixed. Within a paired task, the starting arm rotates by task and pass; two distinct tasks can run in parallel. Every slot is a fresh independent checkout, with no host profiles or other attempts mounted. No cherry-picking, best-of-3 scoring or historical comparison.
+These are catalog estimates rounded to 3 decimals, not invoices. Usage was missing for 1 Base Pi, 2 Pocket and 2 Roam requests. The run used Pi 1.10.0, a Roam-enabled Pi Pocket 0.36.12 development build (`ea3460292159c40179c2007ea294a02b15674e14`) and `opencode-go/deepseek-v4.1-flash` with high reasoning. The development commit was not available from the public upstream at publication. A different compatible build is a new comparison, not an exact reproduction.
 
-**Limits per attempt:** `opencode-go/deepseek-v4.1-flash`, high owner reasoning, 384,000 output tokens per completion (native titles can ask for less), 80 requests shared by owners, helpers and titles, 2,700 s solver, 3,000 s verifier command, 600 s broker socket timeout. Each solver uses 2 CPUs, 6 GiB, 512 PIDs, no network, dropped capabilities, no Docker socket, read-only application/runtime mounts. A separate, fresh offline verifier receives a candidate diff and private tests, never the solver profile. At most 2 lanes. The broker only forwards the fixed model endpoint. No dollar cap: a maximum of 1,008 attempts × 80 calls is possible.
+This is **not a full SWE-bench Verified score**. The sample reflects available environments: 31 Django, 6 SymPy, 3 xarray and 2 pytest issues. The 3 passes repeat the same issues; they are not 126 distinct issues or a best-of-3 score. Small differences here do not establish a general ranking.
 
-## Prerequisites
+## Try it offline
 
-Use a trusted, disposable Linux x86-64 host with local Docker, Git, Python 3.12+ (stdlib), Node.js compatible with the app and image glibc (a patched Node 24 or 26 recommended), sufficient free storage and RAM for two 6 GiB containers plus the host. Treat Docker access as privileged. Review provider and dataset terms in [NOTICES.md](NOTICES.md). The solver and verifier execute untrusted code: isolate this host from production workloads. Do not mount personal directories. Use `rsvg-convert` for optional PNG output. A paid launch requires Zenity and a local Wayland or X11 desktop. No credentials are needed offline.
-
-Supply your own clean Pocket Git checkout and dependency tree installed from its committed lockfile (`npm ci` in a dedicated checkout). Do not point to a running user's profile. `git archive` stages only committed app files, using the specified **full approved commit**. Supply a compatible Linux Node executable and, where needed, `libatomic.so.1`. Files mounted read-only must be readable by the unprivileged container. Freeze all runtime inputs during the study. Do not store runtimes, profiles, data or results in this source tree.
-
-```sh
-umask 077
-export S42_POCKET=/path/to/pi-pocket-checkout
-export S42_COMMIT=$(git -C "$S42_POCKET" rev-parse HEAD) # verify this is the reviewed commit
-export S42_NODE=/path/to/linux-x64/node
-export S42_LIBATOMIC=/path/to/libatomic.so.1            # optional
-export S42_DATASET=/path/to/harbor/swebench-verified
-export S42_RESULTS=/path/to/private-results             # mode 0700, dedicated to this study
-# Optional: S42_MODULES=/path/to/node_modules, S42_DOCKER=/path/to/docker
-# Optional: S42_GRADER='pocket-swe-grader:{id}'  (environment ID, not trial ID)
-```
-
-`S42_DATASET/<issue-id>/` must contain the Harbor Verified `instruction.md`, `task.toml`, `environment/Dockerfile`, `solution/solve.sh`, `tests/config.json` and `tests/test.sh` matching the manifest SHA-256 values. Do not substitute another dataset revision or silently rewrite checksums. The public manifest does not supply the data. Six digest-pinned compatible environments cover all 42 tasks; the solver and verifier check out each issue's actual `base_commit`.
-
-Stage the base and verifier images **before** qualification. `python -B images.py` lists the six environment IDs. `python -B images.py ID` prints an inspectable grader Dockerfile using the pinned base and parser dependency metadata from that environment. This does not run Docker. On a clean host, after reviewing those recipes, an example online build is:
-
-```sh
-set -eu
-for id in $(python -B images.py); do
-  python -B images.py "$id" | docker build -t "pocket-swe-grader:$id" -
-done
-```
-
-Ensure `docker image inspect` can resolve each manifest `image` digest locally; `docker pull` the pinned reference separately if needed. Build-time transitive dependencies may vary. Qualification seals the actual local IDs, not just tags, and requires fresh controls. The evaluation never pulls or builds images. The solver never mounts the external dataset, grader, logs, answers or a host key. The verifier mounts only its own ephemeral test script and scrubbed config; no reference solution is present in that config.
-
-## Offline, then paid
+Run these commands from the repository root on Linux with Python 3.12+ and Node.js. The sample commit below only labels the plan. `plan` checks its syntax and the manifest, not the availability or compatibility of an app checkout.
 
 ```sh
 python -B -m unittest discover -v
-for f in adapter/*.mjs; do node --check "$f"; done
-python -B suite42.py plan
-python -B suite42.py probe      # all source hashes/images; 4 real clients, deterministic offline SSE
-python -B suite42.py new        # record the generated 32-hex run ID, no paid calls
-id=...                          # the printed ID
-python -B suite42.py qualify "$id"  # independent 4-arm probe + 84 native controls
-python -B suite42.py check "$id"    # recompute pins, evidence hashes and control verdicts
+for f in adapter/*.mjs; do node --check "$f" || exit 1; done
+S42_COMMIT=ea3460292159c40179c2007ea294a02b15674e14 python -B suite42.py plan
+python -B images.py  # list the six environment IDs without running Docker
 ```
 
-`qualify` is mandatory. The empty patch must fail every regression and preserve every passing case. The reference must pass everything. Across the 42 tasks each control class covers 79 FAIL_TO_PASS and 5,341 PASS_TO_PASS IDs. The verifier uses the local SWE-bench parser, fixes incomplete diff context from the local test patch, recovers supported Django subtests only with matching traceback evidence, and checks exact expected IDs, parser success, report, reward and exit agreement. Inconsistent or incomplete evidence is not a grade. Do not suppress failed controls; investigate and create a new run after correcting the inputs. Keep the printed seal outside the output tree for independent comparison. These are drift checks, not tamper-proof signatures.
+## What the four arms measure
 
-Only after approval of the commit, seal, budget and provider use:
+| Arm ID | Client and entry point | Conditions |
+| --- | --- | --- |
+| `base` | Pi CLI 1.10.0, `dist/bundle/cli.js --mode json` | Upstream system prompt and the native `read`, `bash`, `edit`, `write` tools. |
+| `pocket` | Pi Pocket 0.36.12, `bin/pi-pocket.js --desktop` | Fresh desktop defaults. Create a session with `/api/sessions`, then configure and submit through the conversation API. |
+| `pocket-bare` | Same Pocket server and conversation API | Disable all optional extension modules. Keep mandatory `prompt.ts`, 4 Pi Durable tools and the CLI system text. |
+| `roam` | Same Pocket build and default modules, local `/api/roam/v1` | Select `this_device`, create a `/testbed` session, configure it and send a `followUp`. Verify the target and mapped Pocket conversation. No remote worker. |
+
+**Bare is an adapted control, not a copy of the CLI.** Before each bare attempt a separate offline CLI opens the same issue on the same image. The broker captures its system text before any provider call and substitutes it only for the bare owner's system text. Pocket still controls the conversation, completion and automatic titles. The tool names match the CLI, but Durable orders them `read, write, edit, bash` and its schemas differ. The private proofs record hashes, tool order and module selections, not exported prompt text. Pocket and Roam must match on the opening probe and profile. Title behavior can differ by API.
+
+Every slot starts from the issue's `base_commit` and the pinned UTF-8 `instruction.md`, subject to native outer whitespace trimming. Task order is fixed. The starting arm rotates by task and pass. Two distinct tasks can run in parallel. No other attempt, host profile, verifier data or reference answer is mounted in the solver. The harness does not answer approval requests, import earlier grades or select the best attempt.
+
+### Limits and spending
+
+| Limit | Value per attempt unless noted |
+| --- | --- |
+| Model | `opencode-go/deepseek-v4.1-flash`; high owner reasoning |
+| Requests | 80 total, including helpers and titles |
+| Output | Up to 384,000 tokens per completion; native titles can request less |
+| Time | 2,700 s solver interaction; 3,000 s verifier command; 600 s broker socket timeout |
+| Solver | 2 CPUs, 6 GiB RAM, 512 PIDs; at most 2 lanes |
+| Retry | At most 1 fresh attempt for a confirmed transient provider failure |
+
+**There is no dollar cap.** The upper request bound is 1,008 attempts × 80 = 80,640 calls. Check provider limits and set a spending limit externally before launching. Catalog USD per million tokens: $0.15 uncached input, $0.60 output, $0.003 cache read, $0 cache write. Missing usage makes totals lower bounds.
+
+## Prepare a full run
+
+### 1. Isolate the host and stage the clients
+
+Use a disposable Linux x86-64 host with local Docker Engine, Git, Python 3.12+ (standard library), npm, and a patched Linux x64 Node.js compatible with the image glibc and the app (24 or 26 recommended). Allow storage for the images, build cache and private evidence, and memory for two 6 GiB containers plus the host. Paid mode needs Zenity and a local Wayland or X11 session. `rsvg-convert` is optional for PNG charts.
+
+Docker access is privileged. Both the solver and grader run untrusted code. Keep the host away from production workloads, personal directories and sensitive networks. Solver containers have no network, no Docker socket, dropped capabilities and read-only runtime mounts. A fresh offline verifier receives the candidate diff and private tests, not the solver profile. During paid runs the host broker sends model requests, including issue and repository content, to the fixed OpenCode Go endpoint. Read [NOTICES.md](NOTICES.md) before downloading inputs or sending data.
+
+Supply a clean, dedicated Git checkout with the Roam API, app version `0.36.12` and lockfile versions `1.10.0` of `@earendil-works/pi-coding-agent`, `pi-ai` and `pi-durable`. Review the commit and dependencies before installing. `git archive` stages committed app files only. Do not use a live user profile. Put all data, runtimes and results **outside this repository**.
+
+```sh
+# Replace these example paths. Use absolute paths without commas.
+export S42_POCKET=/path/to/clean/roam-enabled-pi-pocket
+export S42_COMMIT=$(git -C "$S42_POCKET" rev-parse HEAD)  # verify all 40 hex digits
+export S42_NODE=/path/to/linux-x64/node
+export S42_DATASET=/path/to/harbor-data/datasets/swebench-verified
+export S42_RESULTS=/path/to/private-results
+# Optional overrides:
+# export S42_LIBATOMIC=/path/to/libatomic.so.1    # if the images need it for Node
+# export S42_MODULES=/path/to/node_modules        # default: $S42_POCKET/node_modules
+# export S42_DOCKER=/path/to/docker               # default: docker on PATH
+# export S42_GRADER='pocket-swe-grader:{id}'     # {id} is the environment ID
+
+(cd "$S42_POCKET" && npm ci)
+umask 077
+mkdir -m 700 "$S42_RESULTS"  # new directory owned by the current user
+```
+
+Keep the Node executable and dependency files readable from the containers. The runner clears most host environment variables, including Docker context overrides. Use the local default Docker daemon. Freeze the checkout, dependencies, Node and images during the study.
+
+### 2. Obtain the pinned Harbor data
+
+The [Harbor dataset revision](https://github.com/harbor-framework/harbor-datasets/tree/c627b2132e02bb4eb09e27f0829440fce97b4651/datasets/swebench-verified) and **working-tree line endings** both matter. The recorded checkout used Git's automatic CRLF conversion. Use a separate clone with that setting scoped to the clone, not your global Git configuration. Set `S42_DATASET` above to match the resulting directory.
+
+```sh
+git clone --filter=blob:none --no-checkout --config core.autocrlf=true \
+  https://github.com/harbor-framework/harbor-datasets.git /path/to/harbor-data
+git -C /path/to/harbor-data sparse-checkout set --cone datasets/swebench-verified
+git -C /path/to/harbor-data checkout --detach c627b2132e02bb4eb09e27f0829440fce97b4651
+```
+
+Each `S42_DATASET/<issue-id>/` must contain `instruction.md`, `task.toml`, `environment/Dockerfile`, `solution/solve.sh`, `tests/config.json` and `tests/test.sh`. Check all 252 raw file hashes before building. Do not normalize mixed line endings by hand or change the manifest to bypass a mismatch.
+
+```sh
+python -B - <<'PY'
+import os
+from pathlib import Path
+from protocol import digest, tasks
+root = Path(os.environ['S42_DATASET']).resolve(strict=True)
+for task in tasks():
+    for name, expected in task['sha256'].items():
+        path = root / task['id'] / name
+        if path.resolve(strict=True) != path or digest(path.read_bytes()) != expected:
+            raise SystemExit(f'Dataset drift: {task["id"]}/{name}')
+print('All 42 tasks match the manifest.')
+PY
+```
+
+### 3. Prepare six base images and six verifiers
+
+The 42 issues share six compatible environments. `python -B images.py ID` prints a Dockerfile for one environment using its pinned base and local parser dependency metadata. Inspect the recipes first. The following example uses the default grader tags and requires network access **during setup only**:
+
+```sh
+(
+  set -eu
+  python -B -c 'from protocol import tasks; print(*sorted({t["image"] for t in tasks()}), sep="\n")' |
+    while read -r image; do docker pull "$image"; done
+  for id in $(python -B images.py); do
+    python -B images.py "$id" | docker build -t "pocket-swe-grader:$id" -
+  done
+)
+```
+
+Each digest must resolve locally with `docker image inspect`. Build-time transitive dependencies can vary, so qualification records the local image IDs and requires fresh controls. The evaluator never pulls or builds images.
+
+### 4. Probe and qualify without a provider key
+
+```sh
+python -B suite42.py probe       # check pins; exercise all four clients with offline SSE
+python -B suite42.py new         # record the generated run ID
+id=...                           # replace with the printed 32 hexadecimal characters
+python -B suite42.py qualify "$id"
+python -B suite42.py check "$id"
+```
+
+`probe` exercises the clients on the first task with deterministic synthetic responses. It checks the opening requests, tool round trips and matching synthetic diffs. **`qualify` is mandatory**: it independently probes the run, then checks 84 controls. On every task the empty patch must fail every regression and preserve all existing passes. The reference patch must pass everything. Each control class covers 79 `FAIL_TO_PASS` and 5,341 `PASS_TO_PASS` IDs.
+
+The verifier uses the local SWE-bench parser, restores missing diff context from the local test patch and recovers supported Django subtests only with matching traceback evidence. It checks the exact expected test IDs and agreement between the report, reward and exit code. Incomplete or inconsistent evidence is not a grade. If a control fails, investigate and start a new run after fixing the inputs. Never suppress a control.
+
+`check` recomputes runtime pins, evidence hashes and control verdicts. Keep the printed seal separately for comparison. This detects drift; it is not a tamper-proof signature.
+
+### 5. Authorize paid requests and export
+
+Only after reviewing the commit, seal, budget and provider terms:
 
 ```sh
 python -B suite42.py run "$id" --pay
-# After a stop, inspect evidence and confirm there are no orphaned containers, then:
-python -B suite42.py resume "$id" --pay
-python -B suite42.py report "$id"  # optional --out "$S42_RESULTS/export-$id"
 ```
 
-Each paid invocation rechecks the seal and asks for the key via a masked Zenity dialog (300 s). Only the broker uses that key, in process memory; never supply it via arguments, environment, shell history, files, keyring or chat. Container clients see a dummy credential. The desktop environment is captured before host environment isolation. Do not run concurrent coordinators or reuse IDs. SIGINT/SIGTERM drains active attempts. On a hard kill, inspect and remove only confirmed orphaned study containers before resuming. An interrupted claim remains spent: the runner recovers a complete verified verdict when possible, otherwise records an ungraded error and retains known usage. Resume never discards an outcome.
+Each paid launch rechecks the seal and, if work remains, asks for an OpenCode Go key in a **masked Zenity dialog** with a 300-second timeout. No keyring integration is required or used. Do not put the key in shell arguments, environment variables, source files, logs or chat. The host broker uses it in memory; clients see a dummy credential.
 
-An independent ledger records each claim before dispatch. A missing claim directory blocks resume and export. One automatic fresh retry is permitted only after journaled transient provider failure (timeout, connection reset/refused, temporary DNS failure, remote disconnect, incomplete response, HTTP 408, 429 or 5xx). TLS or certificate failures, permanent DNS failures, malformed HTTP, local resource exhaustion and unrecognized I/O failures never authorize a retry. A concurrent local error or non-transient provider error vetoes a retry even if a transient failure was also recorded. Every call must have completed or ended with an eligible transport error. Pending or aborted calls, malformed streams, explicit stream errors, invalid requests and reader faults veto a retry in either completion order. Delay is 30 s, or 60 s if **any** concurrent call returned HTTP 429, regardless of arrival order. No retry of a local solver pipe failure, grade, budget, human block, uncertain outcome or verifier error. Unrecoverable errors and exhausted retries drain the coordinator for inspection. Do not edit claims or evidence. A fresh study must start with `new` and must never merge old grades.
+Send SIGINT or SIGTERM to stop dispatch and let active attempts finish. After a hard stop, inspect private evidence and check for orphaned study containers before resuming. Do not run concurrent coordinators or edit the ledger. Use the same ID for a resume, and `new` for a new study.
 
-## Outputs and dashboard contract
+```sh
+# Only for a stopped paid run:
+python -B suite42.py resume "$id" --pay
+# To regenerate a paid run's report, including an incomplete report:
+python -B suite42.py report "$id"  # optional: --out "$S42_RESULTS/export-$id"
+```
 
-Standalone export requires both `S42_RESULTS` and `S42_DATASET`. It rechecks the original probe files, claim ledger and private graded evidence against the pinned expected test IDs. Missing or inconsistent graded evidence blocks export. Charts mark incomplete studies whenever any planned slot lacks a final grade.
+The ledger records a claim before dispatch. An interrupted claim stays spent. The runner recovers a complete verified verdict when possible; otherwise it records an ungraded error and retains known usage. A missing claim blocks resume and export.
 
-The **entire results directory is private**. Only the allow-listed `status.json` and reviewed files in `<id>/public/` are suitable for sharing. Never expose a directory listing, private controls, claims, patches, shell logs, provider data or runtime state.
+Only a journaled transient provider failure can trigger a fresh retry: timeout, connection reset/refused, temporary DNS failure, remote disconnect, incomplete response, HTTP 408, 429 or 5xx. The delay is 30 s, or 60 s if any concurrent call returned 429. A local fault, non-transient provider error, pending or aborted call, invalid request or malformed stream vetoes retry. Grades, budget limits, approval blocks, uncertain outcomes and verifier errors never authorize a retry. Unrecoverable errors and exhausted retries stop dispatch for inspection.
 
-- `<id>/status.json` is atomically replaced at creation, qualification, claim, broker journal update, completion and drain. Root fields: `run_id`, `model`, `labels`, `total` (504), `tasks` (42), `passes` (3), `phase` (`planned`, `qualified`, `running`, `drained`, `complete`), `started_at` (Unix seconds or null before paid launch), `updated_at`, `summary` keyed by arm, `slots`. Only a fully graded run is `complete`. If execution stops or ends with any ungraded slot, the phase is `drained`, even when no retry is available.
-- Each slot has `arm`, `pass` (1–3), `task` (ordinal 1–42, **not** issue ID), `status` (`queued`, `running`, `passed`, `failed`, `budget`, `error`, `blocked`, `infra`), `attempts`, `elapsed` (solver seconds), `requests`, `input` (uncached), `output`, `cache_read`, `cache_write`, `cost` (catalog USD), `missing_usage`, `lower_bound`, `updated_at` (Unix seconds or 0 for untouched). Metrics include retries. Running elapsed is a snapshot, not a clock. Pending requests count as unknown until settled. A reader must treat a stale snapshot as stale, not as proof of activity.
-- `public/summary.json`, `trials.json`, `trials.csv`, `chart.svg`, `cost.svg` and optional PNGs contain only this run. CSV has an attempt column; do not sum rows as slots. Original = first outcome. Final = last outcome, counting **all** attempts' usage, including failed calls. Both use the same fixed 126-slot denominator per arm; ungraded and not-run slots are disclosed and never credited. Never compare an incomplete study as a finished score. Costs use the sealed catalog rates per million tokens, not invoices. Missing usage does not erase a grade; affected costs and token totals are lower bounds.
+## Read the output or connect a dashboard
+
+Treat **all of `S42_RESULTS` as private**. Never serve it as a directory. Only copy reviewed exports or the single status snapshot to a separate location. No uploader or dashboard service is required.
+
+- `<id>/public/summary.json` reports original and final aggregates. `trials.json` and `trials.csv` use task ordinals rather than issue IDs. CSV rows represent attempts, with attempt `0` for an unrun slot. Do not count rows as slots.
+- `chart.svg` and `cost.svg` show resolution and estimated cost. `rsvg-convert` adds PNGs. Charts identify incomplete studies.
+- Standalone `report` needs `S42_RESULTS` and `S42_DATASET`. It validates the original probes, ledger and private graded evidence against the pinned expected tests. `--out` must name a subdirectory of the results root.
+
+**Original** uses the first outcome. **Final** uses the last outcome and includes usage from all attempts, including failed calls. Both use a fixed denominator of 126 per arm. Ungraded and unrun slots are disclosed, not credited. Do not present an incomplete study as a finished score.
+
+### Optional status reader
+
+Read `<id>/status.json` as an atomically replaced snapshot. Top-level fields are `run_id`, `model`, `labels`, `total`, `tasks`, `passes`, `phase`, `started_at`, `updated_at`, `summary` keyed by arm, and `slots`. Phases are `planned`, `qualified`, `running`, `drained` and `complete`. Only a fully graded run is `complete`. Timestamps are Unix seconds; `started_at` is null before paid launch.
+
+Each slot has `arm`, `pass` (1–3), `task` (1–42), `status` (`queued`, `running`, `passed`, `failed`, `budget`, `error`, `blocked`, `infra`), `attempts`, `elapsed` (solver seconds), `requests`, `input` (uncached), `output`, `cache_read`, `cache_write`, `cost`, `missing_usage`, `lower_bound` and `updated_at` (0 if untouched). Metrics include retries. Pending calls count as unknown until settled. Elapsed time is a snapshot, not a live clock. Check freshness before claiming a run is active.
+
+## License
+
+[MIT](LICENSE) for the harness and documentation. See [NOTICES.md](NOTICES.md) for evaluator and Pi Pocket attribution and the separate terms for datasets, software, images and services.

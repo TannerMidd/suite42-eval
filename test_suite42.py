@@ -469,8 +469,12 @@ class SuiteTests(unittest.TestCase):
 
     def test_license_scope_and_provider(self):
         self.assertEqual(self.protocol['model'],'opencode-go/deepseek-v4.1-flash')
-        self.assertIn('not a license grant for this harness',Path('LICENSE').read_text())
-        self.assertIn('No license to redistribute this harness',Path('NOTICES.md').read_text())
+        license_text = Path('LICENSE').read_text(encoding='utf-8')
+        notices = Path('NOTICES.md').read_text(encoding='utf-8')
+        self.assertTrue(license_text.startswith('MIT License\n\nCopyright (c) 2026 Tanner Middleton\n'))
+        self.assertIn('Permission is hereby granted, free of charge', license_text)
+        self.assertIn('pocket-swe-eval', notices)
+        self.assertIn('### Pi Pocket notice\n\n```text\n' + license_text + '```', notices)
 
     def test_zenity_is_masked_and_time_limited(self):
         cfg = object.__new__(Config)
