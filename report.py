@@ -84,6 +84,9 @@ def _stats(trials, final):
     totals = {name: sum(a[name] for a in included) for name in _METRICS}
     return {
         "slots": len(trials),
+        "completed": len(trials) - counts['not_run'],
+        "ungraded": len(trials) - counts['graded'] - counts['not_run'],
+        "fully_graded": bool(trials) and counts['graded'] == len(trials),
         "resolved": solved,
         "accuracy": solved / len(trials) if trials else None,
         "statuses": dict(counts),
@@ -109,6 +112,11 @@ def _chart(summary, spending=False):
             y += size + 9
 
     line('Estimated cost by attempt (USD)' if spending else 'Resolved tasks by attempt', 28, 53, True)
+    final = summary['overall']['final']
+    if not final['fully_graded']:
+        line('INCOMPLETE — not a final comparison', 24, 58, True)
+    line(f"{final['completed']}/{final['slots']} slots completed · {final['ungraded']} ungraded · "
+         f"{final['statuses']['not_run']} not run", 18, 85, True)
     peak = max((pair['final']['cost'] for pair in summary['arms'].values()), default=0) or 1
     line(f'{summary["run_id"]}  /  {summary["model"]}', 17, 86)
     for arm, pair in summary["arms"].items():
@@ -132,6 +140,8 @@ def _chart(summary, spending=False):
             ])
             y += 31
         stats = pair["final"]
+        line(f"{stats['completed']}/{stats['slots']} slots completed · {stats['ungraded']} ungraded · "
+             f"{stats['statuses']['not_run']} not run", 15)
         bound = "at least " if stats["usage_lower_bound"] else ""
         line(f'Cost: {bound}${stats["cost"]:.4f}    |    Requests: {stats["requests"]}    |    '
              f'Missing usage: {stats["missing_usage"]}    |    Time: {stats["seconds"]:.1f} s', 15)

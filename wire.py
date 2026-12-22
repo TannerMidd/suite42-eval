@@ -30,6 +30,18 @@ class TransportFailure(Exception):
         self.transient = code in ('network', 'timeout', 408, 429) or isinstance(code, int) and 500 <= code <= 599
 
 
+async def provider_io(fn, *args):
+    # Only an operation on the provider connection can authorize a paid retry.
+    try:
+        return await asyncio.to_thread(fn, *args)
+    except (OSError, http.client.HTTPException) as exc:
+        raise TransportFailure('timeout' if isinstance(exc, TimeoutError) else 'network') from None
+
+
+class SolverPipeError(Exception):
+    pass
+
+
 def count_tokens(usage):
     details = usage.get('prompt_tokens_details') or {}
     cached = details.get('cached_tokens', usage.get('prompt_cache_hit_tokens', usage.get('cached_tokens', 0))) or 0
@@ -154,8 +166,7 @@ class Broker:
                     self.opening['before_adaptation'] = before
                 if self.expected:
                     require(names == self.expected['opening']['tools'], 'Opening tool drift')
-                    if self.arm == 'pocket-bare':
-                        require(schema == self.expected['opening']['schema'], 'Bare schema drift')
+                    require(schema == self.expected['opening']['schema'], 'Opening schema drift')
         return encode(body)
 
     async def request(self, packet, send):
@@ -180,17 +191,22 @@ class Broker:
                            'Accept': 'text/event-stream'}
                 if packet['session']:
                     headers['x-opencode-session'] = self.sessions.setdefault(packet['session'], str(uuid.uuid4()))
-                await asyncio.to_thread(connection.request, 'POST', PATH, payload, headers)
-                response = await asyncio.to_thread(connection.getresponse)
+                await provider_io(connection.request, 'POST', PATH, payload, headers)
+                response = await provider_io(connection.getresponse)
                 if response.status != 200:
                     raise TransportFailure(response.status)
                 async def read():
-                    return await asyncio.to_thread(response.readline, 4 * 1024 * 1024)
+                    line = await provider_io(response.readline, 4 * 1024 * 1024)
+                    if not line:
+                        raise TransportFailure('network')
+                    return line
             await self.forward(read, packet['id'], send, record)
-        except (OSError, http.client.HTTPException, TransportFailure) as exc:
-            code = exc.code if isinstance(exc, TransportFailure) else ('timeout' if isinstance(exc, TimeoutError) else 'network')
-            record.update(status='transportError', transportCode=code)
-            raise TransportFailure(code) from None
+        except TransportFailure as exc:
+            record.update(status='transportError', transportCode=exc.code)
+            raise
+        except OSError as exc:
+            record['status'] = 'localError'
+            raise SolverPipeError() from exc
         except asyncio.CancelledError:
             record['status'] = 'aborted'
             if connection and connection.sock:
@@ -210,9 +226,7 @@ class Broker:
         finish = None
         while True:
             line = await read()
-            if not line:
-                raise TransportFailure('network')
-            require(len(line) < 4 * 1024 * 1024, 'Oversized provider event')
+            require(line and len(line) < 4 * 1024 * 1024, 'Missing or oversized event')
             text = line.decode()
             require(not self.key or self.key not in text, 'Rejected unsafe response')
             if text.startswith('data:'):

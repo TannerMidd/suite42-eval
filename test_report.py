@@ -64,6 +64,20 @@ class ReportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             report(self.protocol, [], self.out)
 
+    def test_incomplete_until_all_slots_graded(self):
+        rows = [self.row(i, attempt('graded', i%2==0)) for i in range(6)]
+        for sample, completed, ungraded, finished in ((rows[:2],2,0,False),
+                (rows[:5]+[self.row(5,attempt('budget'))],6,1,False), (rows,6,0,True)):
+            with self.subTest(completed=completed,ungraded=ungraded):
+                final = report(self.protocol,sample,self.out)['overall']['final']
+                self.assertEqual((final['completed'], final['ungraded'], final['fully_graded']),
+                                 (completed, ungraded, finished))
+                for chart in ('chart.svg','cost.svg'):
+                    text=(self.out/chart).read_text()
+                    self.assertEqual('INCOMPLETE' in text,not finished)
+                    self.assertIn(f'{completed}/6 slots completed',text)
+                    self.assertIn(f'{ungraded} ungraded',text)
+
     def test_empty_run(self):
         self.slots.clear()
         summary = report(self.protocol, [], self.out)

@@ -20,7 +20,7 @@ from protocol import ARMS, Config, digest, encode, load, plan, require, save, ta
 from report import report
 from solver import ApprovalRequired, probe, solve
 from status import Feed
-from wire import Broker, Budget, TransportFailure, metrics
+from wire import Broker, Budget, SolverPipeError, TransportFailure, metrics
 
 
 def sealed(data):
@@ -48,11 +48,29 @@ def probes(cfg, root, pins):
     require(proofs['pocket-bare']['reference'] == proofs['base']['opening'], 'CLI capture mismatch')
     require(len({p['patch_sha256'] for p in proofs.values()}) == 1, 'Synthetic patches differ')
     save(path / 'proofs.json', proofs)
-    return proofs
+    return path.name
 
 
-def verify_evidence(cfg, task, folder, control):
-    conf = json.loads(_source(task, cfg.dataset, 'tests/config.json'))
+def probe_evidence(root, probe_id):
+    require(re.fullmatch('[0-9a-f]{32}', probe_id), 'Invalid probe ID')
+    directory = root / 'probes' / probe_id
+    paths = ['proofs.json'] + [f'{arm}/wire.json' for arm in ARMS]
+    hashes = {}
+    for name in paths:
+        path = directory / name
+        require(path.resolve(strict=True) == path, 'Redirected probe file')
+        hashes[name] = digest(path.read_bytes())
+    proof = load(directory / 'proofs.json')
+    require(set(proof) == set(ARMS), 'Missing arm proof')
+    for arm in ARMS:
+        wire = load(directory / arm / 'wire.json')
+        require(wire['profile'] == proof[arm]['profile'] and wire['opening'] == proof[arm]['opening'] and
+                len(wire['calls']) == proof[arm]['requests'], 'Probe evidence mismatch')
+    return dict(probe_id=probe_id, probe_hashes=hashes, probes=proof)
+
+
+def verify_evidence(dataset, task, folder, control):
+    conf = json.loads(_source(task, dataset, 'tests/config.json'))
     verdict = load(folder / 'verdict.json')
     return _score(task['id'], _expected(task, conf), load(folder / 'report.json'),
                   verdict['reward'], verdict['exit'], control)
@@ -71,7 +89,7 @@ def controls(cfg, root, pins, prepare):
                 save(folder / 'result.json', result)
                 print(tid, name, result['reason'], flush=True)
             result = load(folder / 'result.json')
-            require(result['status'] == 'graded' and result == verify_evidence(cfg, task, folder, patch),
+            require(result['status'] == 'graded' and result == verify_evidence(cfg.dataset, task, folder, patch),
                     f'Control failed: {tid} {name}')
             receipts.append({n: digest((folder / n).read_bytes()) for n in
                              ('result.json', 'verifier.log', 'verdict.json', 'report.json')})
@@ -88,20 +106,19 @@ def qualify(cfg, root, protocol, prepare=False):
         save(file, inputs)
     require(inputs == load(file), 'Protocol, image, source or runtime drift')
     seal = root / 'seal.json'
-    if prepare and not seal.exists():
-        proof = probes(cfg, root, pins)
-        receipts = controls(cfg, root, pins, True)
-        save(seal, dict(inputs=sealed(inputs), probes=proof, controls=receipts))
-    else:
-        proof = load(seal)['probes']
-        receipts = controls(cfg, root, pins, False)
-    data = dict(inputs=sealed(inputs), probes=proof, controls=receipts)
-    require(set(proof) == set(ARMS) and data == load(seal), 'Bad preflight seal')
+    fresh = prepare and not seal.exists()
+    probe_id = probes(cfg, root, pins) if fresh else load(seal)['probe_id']
+    original = probe_evidence(root, probe_id)
+    receipts = controls(cfg, root, pins, fresh)
+    data = dict(inputs=sealed(inputs), **original, controls=receipts)
+    if fresh:
+        save(seal, data)
+    require(data == load(seal), 'Bad preflight seal')
     print('Verified 84 fresh controls. Seal:', sealed(data), flush=True)
     return pins, data
 
 
-def interruption(cfg, task, folder):
+def interruption(dataset, task, folder):
     # A claim is spent, even when a process dies. Recover a complete private verdict, never infer a failure.
     calls = load(folder / 'wire.json')['calls'] if (folder / 'wire.json').exists() else []
     stats = metrics(calls)
@@ -112,7 +129,7 @@ def interruption(cfg, task, folder):
         seconds = load(solved)['seconds']
         if (folder / 'verdict.json').exists() and (folder / 'report.json').exists():
             try:
-                outcome = verify_evidence(cfg, task, folder, b'')
+                outcome = verify_evidence(dataset, task, folder, b'')
             except (_Invalid, KeyError, ValueError, TypeError):
                 outcome = dict(status='error', resolved=None, reason='interrupted_invalid_verdict')
     return dict(**outcome, **stats, seconds=seconds)
@@ -121,6 +138,10 @@ def interruption(cfg, task, folder):
 def retryable(attempt):
     return (attempt.get('status') == 'infra' and attempt.get('resolved') is None and
             attempt.get('reason') == 'provider' and TransportFailure(attempt.get('code')).transient)
+
+
+def confirmed(calls, code):
+    return any(c.get('status') == 'transportError' and c.get('transportCode') == code for c in calls)
 
 
 def attempt(cfg, folder, slot, task, key, images, expected, on_stats):
@@ -137,8 +158,11 @@ def attempt(cfg, folder, slot, task, key, images, expected, on_stats):
         outcome = dict(status='budget', resolved=None, reason='solver_limit')
     except ApprovalRequired:
         outcome = dict(status='human-block', resolved=None, reason='approval_required')
+    except SolverPipeError:
+        outcome = dict(status='error', resolved=None, reason='solver_pipe')
     except TransportFailure as exc:
-        outcome = dict(status='infra' if exc.transient else 'error', resolved=None, reason='provider', code=exc.code)
+        transient = exc.transient and confirmed(broker.calls, exc.code)
+        outcome = dict(status='infra' if transient else 'error', resolved=None, reason='provider', code=exc.code)
     except (subprocess.SubprocessError, OSError):
         outcome = dict(status='infra', resolved=None, reason='runtime_io')
     except Exception as exc:
@@ -161,21 +185,40 @@ def finish(folder, claim, result):
     save(folder / 'outcome.json', dict(claim=claim, attempt=result, evidence=evidence(folder)))
 
 
-def history(root, protocol, seal, recover=None):
+def record_claim(root, claim):
+    # Write intent before dispatch. A missing or extra claim after a crash requires inspection, never a fresh run.
+    name = f"{claim['index']:03d}-{claim['number']}"
+    ledger = root / 'ledger.json'
+    entries = load(ledger)
+    folder = root / 'claims' / name
+    require(name not in entries and not folder.exists(), 'Existing claim')
+    staged = root / ('staged-' + uuid.uuid4().hex)
+    staged.mkdir()
+    save(staged / 'claim.json', claim)
+    entries[name] = sealed(claim)
+    save(ledger, entries)
+    staged.rename(folder)
+    return folder
+
+
+def history(root, protocol, seal, dataset, *, recover=False):
     planned = protocol['slots']
     tasks_by_id = {t['id']: t for t in tasks()}
     rows = {}
-    for folder in sorted((root / 'claims').iterdir()):
+    ledger = load(root / 'ledger.json')
+    folders = sorted((root / 'claims').iterdir())
+    require(isinstance(ledger, dict) and set(ledger) == {f.name for f in folders}, 'Missing or unrecorded claim')
+    for folder in folders:
         require(re.fullmatch('[0-9]{3}-[12]', folder.name) and not folder.is_symlink(), 'Unknown claim')
         idx, n = map(int, folder.name.split('-'))
         slot = planned[idx]
         claim = claim_info(protocol['run_id'], seal, idx, slot, n)
-        require(load(folder / 'claim.json') == claim, 'Claim mismatch')
+        require(load(folder / 'claim.json') == claim and ledger[folder.name] == sealed(claim), 'Claim mismatch')
         previous = rows.setdefault(idx, dict(**slot, attempts=[]))['attempts']
         require(n == len(previous)+1 and (n == 1 or retryable(previous[0])), 'Forbidden replacement')
         path = folder / 'outcome.json'
         if recover and not path.exists():
-            finish(folder, claim, interruption(recover, tasks_by_id[slot['task']], folder))
+            finish(folder, claim, interruption(dataset, tasks_by_id[slot['task']], folder))
         saved = load(path)
         require(saved['claim'] == claim and saved['evidence'] == evidence(folder), 'Attempt drift')
         result = saved['attempt']
@@ -183,10 +226,15 @@ def history(root, protocol, seal, recover=None):
         calls = load(folder / 'wire.json')['calls'] if (folder / 'wire.json').is_file() else []
         require(all(result[k] == v for k, v in metrics(calls).items()), 'Accounting mismatch')
         if retryable(result):
-            require(any(c.get('transportCode') == result['code'] for c in calls), 'Missing retry evidence')
-        if recover and result['status'] == 'graded':
-            verdict = verify_evidence(recover, tasks_by_id[slot['task']], folder, b'')
-            require(result['resolved'] == verdict['resolved'], 'Verdict drift')
+            require(confirmed(calls, result['code']), 'Missing retry evidence')
+        if result['status'] == 'graded' or {'report.json','verdict.json'} <= saved['evidence'].keys():
+            try:
+                verdict = verify_evidence(dataset, tasks_by_id[slot['task']], folder, b'')
+            except (_Invalid, KeyError, ValueError, TypeError):
+                require(result['status'] in ('infra', 'error') and not retryable(result),
+                        'Invalid grading evidence')
+            else:
+                require(all(result.get(k) == v for k, v in verdict.items()), 'Verdict drift')
         previous.append(result)
     return rows
 
@@ -198,7 +246,7 @@ def run(cfg, root, protocol, pins, data, resume):
     require(marker.exists() == resume, 'Use run only once. For the same run, use resume.')
     if resume:
         require(load(marker) == identity, 'Paid run seal drift')
-    rows = history(root, protocol, seal, recover=cfg)
+    rows = history(root, protocol, seal, cfg.dataset, recover=True)
     require(resume or not rows, 'Existing attempts')
     slots = protocol['slots']
     by_id = {t['id']: t for t in tasks()}
@@ -215,6 +263,7 @@ def run(cfg, root, protocol, pins, data, resume):
     if not resume:
         save(marker, identity)
     stop = threading.Event()
+    dispatch = threading.Lock()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
 
@@ -227,12 +276,11 @@ def run(cfg, root, protocol, pins, data, resume):
                 n = len(attempts)+1
                 if n == 2 and stop.wait(60 if attempts[0]['code'] == 429 else 30):
                     return
-                folder = root / 'claims' / f'{i:03d}-{n}'
                 claim = claim_info(protocol['run_id'], seal, i, slot, n)
-                staged = root / ('staged-' + uuid.uuid4().hex)
-                staged.mkdir()
-                save(staged / 'claim.json', claim)
-                staged.rename(folder)
+                with dispatch:
+                    if stop.is_set():
+                        return
+                    folder = record_claim(root, claim)
                 started = time.monotonic()
                 def progress(calls):
                     current = dict(**metrics(calls), seconds=time.monotonic()-started)
@@ -256,7 +304,7 @@ def run(cfg, root, protocol, pins, data, resume):
                 list(pool.map(group, (start, start + len(ARMS))))
     finally:
         key = None
-    rows = history(root, protocol, seal, recover=cfg)
+    rows = history(root, protocol, seal, cfg.dataset, recover=True)
     feed.refresh('drained' if stop.is_set() else 'complete')
     report(protocol, rows.values(), root / 'public')
     if stop.is_set():
@@ -289,7 +337,10 @@ def main():
                     and load(root / 'inputs.json')['protocol'] == sealed(protocol), 'Wrong run or protocol')
             out = args.out.resolve() if args.out else root / 'public'
             require(out.is_relative_to(results) and out != results, 'Use a results subdirectory')
-            rows = history(root, protocol, sealed(data))
+            original = probe_evidence(root, data['probe_id'])
+            require(all(data[k] == v for k,v in original.items()), 'Probe drift')
+            dataset = Path(os.environ['S42_DATASET']).resolve(strict=True)
+            rows = history(root, protocol, sealed(data), dataset)
             report(protocol, rows.values(), out)
             print('Exported', len(rows), 'unique slots to', out)
             return
@@ -304,6 +355,7 @@ def main():
                 root = results / run_id
                 root.mkdir()
                 (root / 'claims').mkdir()
+                save(root / 'ledger.json', {})
                 save(root / 'protocol.json', protocol)
                 Feed(root, protocol, {}).refresh('planned')
             else:

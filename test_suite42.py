@@ -1,19 +1,24 @@
 import asyncio
 from pathlib import Path
+import os
+import sys
+from types import SimpleNamespace
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from protocol import ARMS, Config, plan, tasks, save, load, encode
-from suite42 import claim_info, finish, history, retryable, run
+from protocol import ARMS, Config, digest, plan, tasks, save, load, encode
+from suite42 import (attempt, claim_info, finish, history, main, probe_evidence,
+                     qualify, record_claim, retryable, run, sealed)
 from status import Feed
-from wire import Broker, TransportFailure, count_tokens, metrics
+from wire import Broker, CORE, MODEL, URL, TransportFailure, count_tokens, metrics
 
 
 class SuiteTests(unittest.TestCase):
     def setUp(self):
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(dir='.')))
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(dir='.'))).resolve()
         (self.root / 'claims').mkdir()
+        save(self.root / 'ledger.json', {})
         self.protocol = plan('a'*40, 'b'*32)
 
     def test_balanced_schedule(self):
@@ -77,34 +82,29 @@ class SuiteTests(unittest.TestCase):
 
     def test_cross_run_and_selective_replacement_rejected(self):
         for n in [1,2]:
-            folder=self.root/'claims'/f'000-{n}'
-            folder.mkdir()
             claim=claim_info('b'*32,'seal',0,self.protocol['slots'][0],n)
-            save(folder/'claim.json',claim)
-            finish(folder, claim, dict(status='graded',resolved=False,seconds=1,**metrics([])))
+            folder=record_claim(self.root, claim)
+            finish(folder, claim, dict(status='budget',resolved=None,seconds=1,**metrics([])))
             if n==1:
-                self.assertEqual(len(history(self.root,self.protocol,'seal')),1)
+                self.assertEqual(len(history(self.root,self.protocol,'seal',self.root)),1)
                 with self.assertRaises(ValueError):
-                    history(self.root,self.protocol,'different')
+                    history(self.root,self.protocol,'different',self.root)
         with self.assertRaises(ValueError):
-            history(self.root,self.protocol,'seal')
+            history(self.root,self.protocol,'seal',self.root)
 
     def test_resume_spends_interrupted_claim(self):
-        folder=self.root/'claims'/'000-1'
-        folder.mkdir()
         claim=claim_info('b'*32,'seal',0,self.protocol['slots'][0],1)
-        save(folder/'claim.json',claim)
+        folder=record_claim(self.root, claim)
         save(folder/'wire.json',dict(calls=[{}]))
-        result=history(self.root,self.protocol,'seal',recover=object())[0]['attempts'][0]
+        result=history(self.root,self.protocol,'seal',self.root,recover=True)[0]['attempts'][0]
         self.assertEqual(result['status'],'error')
         self.assertEqual(result['missing_usage'],1)
         self.assertFalse(retryable(result))
 
     def test_no_network_coordinator_and_resume(self):
         # Tiny synthetic batch exercises the real two-lane coordinator, journal, feed and exporter.
-        from types import SimpleNamespace
         proto = dict(self.protocol, slots=self.protocol['slots'][:8])
-        cfg = SimpleNamespace(prompt_key=lambda: 'offline')
+        cfg = SimpleNamespace(prompt_key=lambda: 'offline', dataset=self.root)
         pins = dict(images={t['id']: {} for t in tasks()[:2]})
         data = dict(probes=dict.fromkeys(ARMS))
         def fake(cfg, folder, slot, task, key, image, expected, progress):
@@ -123,6 +123,148 @@ class SuiteTests(unittest.TestCase):
         for name in ('chart', 'cost'):
             self.assertIn('<svg', (public/(name+'.svg')).read_text())
         self.assertNotIn(tasks()[0]['id'],(public/'trials.json').read_text())
+
+    def test_only_remote_io_can_trigger_retry(self):
+        task = tasks()[0]
+        case = self.root / task['id']
+        case.mkdir()
+        (case / 'instruction.md').write_text('offline')
+        cfg = SimpleNamespace(dataset=self.root, check_data=lambda _: None)
+        packet = dict(id='1', role='owner', session=None, body={'max_tokens':384000})
+        for failure in ('response', 'chunk', 'end', 'remote-read', 'remote-request', 'remote-http'):
+            with self.subTest(failure=failure), patch('wire.http.client.HTTPSConnection') as http:
+                conn = http.return_value
+                response = conn.getresponse.return_value
+                response.status = 429 if failure == 'remote-http' else 200
+                response.readline.side_effect = [b'data: {"choices":[{"finish_reason":"stop"}]}', b'data: [DONE]']
+                if failure == 'remote-read':
+                    response.readline.side_effect = ConnectionResetError()
+                elif failure == 'remote-request':
+                    conn.request.side_effect = TimeoutError()
+                async def send(msg):
+                    if msg['type'] == failure:
+                        raise BrokenPipeError()
+                def exchange(cfg, task, image, broker):
+                    asyncio.run(broker.request(packet, send))
+                    self.fail('Expected an I/O failure')
+                with patch.object(Broker, 'validate', return_value=b'{}'), patch('suite42.solve', exchange):
+                    result = attempt(cfg, self.root, {'arm':'base'}, task, 'dummy', {'base':'mock'}, None, None)
+                call = load(self.root/'wire.json')['calls'][0]
+                remote = failure.startswith('remote-')
+                self.assertEqual(retryable(result), remote)
+                self.assertEqual(call['status'], 'transportError' if remote else 'localError')
+                if not remote:
+                    self.assertEqual((result['status'], result['reason']), ('error','solver_pipe'))
+                    self.assertNotIn('transportCode',call)
+
+    def test_standalone_export_rechecks_grade(self):
+        rid = self.protocol['run_id']
+        root = self.root / rid
+        (root/'claims').mkdir(parents=True)
+        save(root/'ledger.json', {})
+        inputs = dict(protocol=sealed(self.protocol))
+        data = dict(inputs=sealed(inputs), **probe_evidence(root,self.fake_probes(root)))
+        save(root/'protocol.json',self.protocol)
+        save(root/'inputs.json',inputs)
+        save(root/'seal.json',data)
+        save(root/'paid.json',dict(run_id=rid,seal=sealed(data)))
+        task = tasks()[0]
+        name = task['id']
+        source = self.root/name/'tests'/'config.json'
+        source.parent.mkdir(parents=True)
+        ids = {'FAIL_TO_PASS':['x'], 'PASS_TO_PASS':[str(i) for i in range(task['passToPass'])]}
+        save(source,dict(instance_id=name,base_commit=task['base_commit'],version=task['version'],
+                         **{k:encode(v).decode() for k,v in ids.items()}))
+        task['sha256']['tests/config.json'] = digest(source.read_bytes())
+        claim=claim_info(rid,sealed(data),0,self.protocol['slots'][0],1)
+        folder=record_claim(root,claim)
+        save(folder/'verdict.json',dict(reward='1',exit=0))
+        groups={k:dict(success=v,failure=[]) for k,v in ids.items()}
+        row=dict(patch_successfully_applied=True,missing_tests=[],tests_status=groups,resolved=True)
+        save(folder/'report.json',{name:row})
+        finish(folder,claim,dict(status='graded',resolved=True,reason='passed',failed_tests=0,seconds=1,**metrics([])))
+        original = load(folder/'outcome.json')
+        with patch.dict(os.environ, S42_RESULTS=str(self.root), S42_DATASET=str(self.root)), \
+             patch.object(sys,'argv',['suite42.py','report',rid]), patch('suite42.tasks',return_value=[task]), \
+             patch('suite42.report') as export:
+            main()
+            export.assert_called_once()
+            export.reset_mock()
+            for case in ('grade','hide','reward','exit','expected','parser'):
+                with self.subTest(case=case):
+                    outcome = dict(original, attempt=original['attempt'].copy(), evidence=original['evidence'].copy())
+                    if case == 'grade':
+                        outcome['attempt'].update(resolved=False,reason='failed',failed_tests=1)
+                    if case == 'hide':
+                        outcome['attempt'].update(status='error',resolved=None)
+                    save(folder/'verdict.json',dict(reward='0' if case=='reward' else '1',exit=int(case=='exit')))
+                    groups['FAIL_TO_PASS']['success'] = ['unknown'] if case=='expected' else ['x']
+                    row['patch_successfully_applied']=case!='parser'
+                    save(folder/'report.json',{name:row})
+                    # Even a matching file digest must not bypass the independent semantic checks.
+                    for f in ('report.json','verdict.json'):
+                        outcome['evidence'][f]=digest((folder/f).read_bytes())
+                    save(folder/'outcome.json',outcome)
+                    with self.assertRaises(ValueError):
+                        main()
+                    export.assert_not_called()
+
+    def test_missing_claim_refuses_resume_and_export(self):
+        claim=claim_info('b'*32,'seal',0,self.protocol['slots'][0],1)
+        folder=record_claim(self.root,claim)
+        folder.rename(self.root/'hidden')
+        for recover in (False,True):
+            with self.assertRaisesRegex(ValueError,'Missing or unrecorded claim'):
+                history(self.root,self.protocol,'seal',self.root,recover=recover)
+        with self.assertRaisesRegex(ValueError,'Existing claim'):
+            record_claim(self.root,claim)
+
+    def fake_probes(self, root):
+        probe_id = 'c'*32
+        folder = root/'probes'/probe_id
+        proofs = {}
+        for arm in ARMS:
+            (folder/arm).mkdir(parents=True)
+            proofs[arm] = dict(profile={}, opening={}, requests=1)
+            save(folder/arm/'wire.json',dict(profile={},opening={},calls=[{'status':'complete'}]))
+        save(folder/'proofs.json',proofs)
+        return probe_id
+
+    def test_seal_rechecks_original_probe_files(self):
+        cfg = SimpleNamespace(pins=lambda:{})
+        pid = self.fake_probes(self.root)
+        with patch('suite42.probes',return_value=pid), patch('suite42.controls',return_value=[]):
+            qualify(cfg,self.root,self.protocol,prepare=True)
+            folder = self.root/'probes'/pid
+            for f in [folder/'proofs.json',folder/'pocket'/'wire.json']:
+                with self.subTest(f=f):
+                    raw=f.read_bytes()
+                    f.write_bytes(raw+b' ')
+                    with self.assertRaisesRegex(ValueError,'Bad preflight seal'):
+                        qualify(cfg,self.root,self.protocol)
+                    f.write_bytes(raw)
+            (folder/'base'/'wire.json').rename(folder/'missing')
+            with self.assertRaises(FileNotFoundError):
+                qualify(cfg,self.root,self.protocol)
+
+    def test_schema_hash_drift_rejected_without_name_drift(self):
+        for arm in ('pocket','roam'):
+            tools=[{'function':{'name':name,'description':'original'}} for name in CORE]
+            expected=dict(opening=dict(tools=CORE,schema=digest(encode(tools))))
+            tools[1]['function']['description']='changed'
+            packet=dict(role='owner',url=URL,session=None,body=dict(model=MODEL,stream=True,
+                        max_tokens=384000,tools=tools,reasoning_effort='high',thinking={'type':'enabled'},
+                        messages=[{'role':'system','content':'You are Pi, a coding agent in Pi Pocket'},
+                                  {'role':'user','content':'offline'}]))
+            broker=Broker(arm,'offline',None,self.root,expected)
+            broker.profile={}
+            with self.assertRaisesRegex(ValueError,'Opening schema drift'):
+                broker.validate(packet)
+
+    def test_license_scope_and_provider(self):
+        self.assertEqual(self.protocol['model'],'opencode-go/deepseek-v4.1-flash')
+        self.assertIn('not a license grant for this harness',Path('LICENSE').read_text())
+        self.assertIn('No license to redistribute this harness',Path('NOTICES.md').read_text())
 
     def test_zenity_is_masked_and_time_limited(self):
         cfg = object.__new__(Config)

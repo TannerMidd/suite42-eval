@@ -1,5 +1,7 @@
 # Suite42 · fresh 4-arm evaluation
 
+Private review draft. Do not publish until the rights holder confirms release terms. See [NOTICES.md](NOTICES.md).
+
 42 SWE-bench Verified tasks × 3 passes × 4 arms = **504 fresh slots**. This is an availability-constrained, Django-heavy sample (31 Django, 6 SymPy, 3 xarray, 2 pytest), not a full Verified score. The harness does not import prior runs or benchmark answers. It has no remote dashboard, uploader or automatic paid mode.
 
 ## Conditions
@@ -74,9 +76,11 @@ python -B suite42.py report "$id"  # optional --out "$S42_RESULTS/export-$id"
 
 Each paid invocation rechecks the seal and asks for the key via a masked Zenity dialog (300 s). Only the broker uses that key, in process memory; never supply it via arguments, environment, shell history, files, keyring or chat. Container clients see a dummy credential. The desktop environment is captured before host environment isolation. Do not run concurrent coordinators or reuse IDs. SIGINT/SIGTERM drains active attempts. On a hard kill, inspect and remove only confirmed orphaned study containers before resuming. An interrupted claim remains spent: the runner recovers a complete verified verdict when possible, otherwise records an ungraded error and retains known usage. Resume never discards an outcome.
 
-One automatic fresh retry is permitted only after journaled transient provider/network failure (timeout, dropped connection, HTTP 408, 429 or 5xx). Delay is 30 s, or 60 s on 429. No retry of a grade, budget, human block, uncertain outcome or verifier error. Unrecoverable errors and exhausted retries drain the coordinator for inspection. Do not edit claims or evidence. A fresh study must start with `new` and must never merge old grades.
+An independent ledger records each claim before dispatch. A missing claim directory blocks resume and export. One automatic fresh retry is permitted only after journaled transient provider/network failure (timeout, dropped connection, HTTP 408, 429 or 5xx). Delay is 30 s, or 60 s on 429. No retry of a local solver pipe failure, grade, budget, human block, uncertain outcome or verifier error. Unrecoverable errors and exhausted retries drain the coordinator for inspection. Do not edit claims or evidence. A fresh study must start with `new` and must never merge old grades.
 
 ## Outputs and dashboard contract
+
+Standalone export requires both `S42_RESULTS` and `S42_DATASET`. It rechecks the original probe files, claim ledger and private graded evidence against the pinned expected test IDs. Missing or inconsistent graded evidence blocks export. Charts mark incomplete studies whenever any planned slot lacks a final grade.
 
 The **entire results directory is private**. Only the allow-listed `status.json` and reviewed files in `<id>/public/` are suitable for sharing. Never expose a directory listing, private controls, claims, patches, shell logs, provider data or runtime state.
 

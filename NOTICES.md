@@ -1,6 +1,6 @@
 # Source and external software
 
-The MIT notice in `LICENSE` credits Tanner Middleton, 2026, and retains the Pi Pocket project notice. This is an independent evaluation harness, not a distribution of the evaluated products.
+**No license to redistribute this harness or its private legacy evaluator portions is granted here.** Release requires confirmation from the rights holder. The MIT text in `LICENSE` is retained solely as the upstream Pi Pocket notice for covered material. This is an independent evaluation harness, not a distribution of the evaluated products.
 
 - This harness adapts the author's earlier private `pocket-swe-eval` work: the `runner` Docker and synthetic transport utilities; `default16/runner` session and accounting; the `suite42` Pi and Pocket adapters; `medium` and `suite42` parser, controls and grading checks. The selection and compatible environment mapping derive from that project's Suite42 inventory. No grades, private reference files, or model outputs are imported. The earlier private tree has no separate top-level license: confirm rights to release those portions with the author before publication.
 - [Pi Pocket](https://github.com/TannerMidd/pi-pocket) is MIT-licensed. The runner uses the installed launcher, local session APIs and native configuration, including the Roam integration pattern. [Pi](https://github.com/earendil-works/pi) packages `@earendil-works/pi-coding-agent`, `pi-ai` and `pi-durable` declare MIT in version 1.10.0. These packages are external inputs. Their dependencies have their own terms.
