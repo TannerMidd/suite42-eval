@@ -23,3 +23,7 @@
 !/adapter/owner.mjs
 !/adapter/session.mjs
 !/adapter/transport.mjs
+!/results/
+/results/*
+!/results/suite42-fresh-4arm-poster.png
+!/results/suite42-fresh-4arm-poster.svg

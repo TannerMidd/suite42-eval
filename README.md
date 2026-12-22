@@ -6,7 +6,13 @@ Run the same 42 SWE-bench Verified issues through **Base Pi, Pi Pocket, Pocket b
 
 ## Results from one complete run
 
-All 504 slots received a grade. No attempt was retried, so first and final scores were identical.
+All **504 fresh trials** received a grade: 411 passed and 93 failed. No attempt was retried, so first and final scores were identical.
+
+[![Four-arm Suite42 results: pass rates, repeatability, cost per task and per solve, token use, requests, time and task mix](results/suite42-fresh-4arm-poster.png)](results/suite42-fresh-4arm-poster.png)
+
+[Full-size PNG](results/suite42-fresh-4arm-poster.png) · [Vector SVG](results/suite42-fresh-4arm-poster.svg)
+
+All chart axes start at zero. Cost per task divides each arm’s total cost by all 126 graded trials, including failures. Cost per solve divides the same total by successful trials.
 
 | Arm | Resolved / planned | Rate | Model requests | Estimated USD |
 | --- | ---: | ---: | ---: | ---: |
@@ -15,7 +21,9 @@ All 504 slots received a grade. No attempt was retried, so first and final score
 | Pocket bare | 104 / 126 | 82.5% | 1,858 | 1.156 |
 | Pi Roam | 100 / 126 | 79.4% | 2,006 | ≥ 1.379 |
 
-These are catalog estimates rounded to 3 decimals, not invoices. Usage was missing for 1 Base Pi, 2 Pocket and 2 Roam requests. The run used Pi 1.10.0, a Roam-enabled Pi Pocket 0.36.12 development build (`ea3460292159c40179c2007ea294a02b15674e14`) and `opencode-go/deepseek-v4.1-flash` with high reasoning. The development commit was not available from the public upstream at publication. A different compatible build is a new comparison, not an exact reproduction.
+The table shows catalog estimates rounded to 3 decimals, not invoices. **Total estimated cost was at least $5.09.** Usage was missing for 5 of 7,627 requests: 1 Base Pi, 2 Pocket and 2 Roam. For those arms, total cost, cost per task and cost per solve are lower bounds.
+
+The run used Pi 1.10.0, a Roam-enabled Pi Pocket 0.36.12 development build (`ea3460292159c40179c2007ea294a02b15674e14`) and `opencode-go/deepseek-v4.1-flash` with high reasoning. The development commit was not available from the public upstream at publication. A different compatible build is a new comparison, not an exact reproduction.
 
 This is **not a full SWE-bench Verified score**. The sample reflects available environments: 31 Django, 6 SymPy, 3 xarray and 2 pytest issues. The 3 passes repeat the same issues; they are not 126 distinct issues or a best-of-3 score. Small differences here do not establish a general ranking.
 
