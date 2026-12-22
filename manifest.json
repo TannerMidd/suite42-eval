@@ -1,0 +1,716 @@
+[
+  {
+    "id": "django__django-16801",
+    "version": "5.0",
+    "base_commit": "3b62d8c83e3e48d2ed61cfa32a61c56d9e030293",
+    "failToPass": 1,
+    "passToPass": 17,
+    "sha256": {
+      "environment/Dockerfile": "f2c96cb027541f53b5efee7f1db167eb7927ae35c48c93e66900dd82baca11a6",
+      "instruction.md": "2a874f68ab0b98d055647f6f4ec2032e905335d691343b4911fc5df7a8cc16dc",
+      "solution/solve.sh": "1936322bf5de8120043dc6d11680d4e47f3357c27164e21d304fece9e8114796",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "a8266f8aedf695726e5c715cf051bf5cf1fe50665ccd05c0ea8b1669920ef730",
+      "tests/test.sh": "dc1e0a9e2f288897f421016d4e2362f574d7b712742f324cf24bf5db87b33969"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16801@sha256:bf5b15c89525d7f261129af8ee12147da7506193793edcd950f8fce070c4a358",
+    "environment": "django__django-16801"
+  },
+  {
+    "id": "pytest-dev__pytest-10081",
+    "version": "7.2",
+    "base_commit": "da9a2b584eb7a6c7e924b2621ed0ddaeca0a7bea",
+    "failToPass": 1,
+    "passToPass": 63,
+    "sha256": {
+      "environment/Dockerfile": "0c3a934c0e6596687824972cff5eba0ade199c3b55f1763837f1c646fa234bf4",
+      "instruction.md": "f4bf834baae0abb1122dfab2366d9820ccbf7466e43006628df234bdaf75a344",
+      "solution/solve.sh": "148120fd9a14e211056b016c1c59ee338725206c56b976b687409394f65c8ae7",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "f281390e1039ef6733312aad8c7b073746965fe54f181b10d5014b787eac43da",
+      "tests/test.sh": "2c9fea88ff8c73d1f6c1d335a3f4291eeb924afdefb60588f2c32ce559b33ea0"
+    },
+    "image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-10081@sha256:58951c0d236ade36cd508d48e87819c488ed28c60abda963f8d4df99d89c030c",
+    "environment": "pytest-dev__pytest-10081"
+  },
+  {
+    "id": "sympy__sympy-24539",
+    "version": "1.12",
+    "base_commit": "193e3825645d93c73e31cdceb6d742cc6919624d",
+    "failToPass": 1,
+    "passToPass": 62,
+    "sha256": {
+      "environment/Dockerfile": "49feb6ac816719bb32178b296297f65683955c922a61a5769665d8d133da6557",
+      "instruction.md": "c45c55bcffb2b526d21ed6b0c8d19976455280d6ce9343f7f2d62d96c3d3e037",
+      "solution/solve.sh": "22abc0348072c8e67452e87b6a5cab2de45ebaa9b4e3562fc003d18c704794d9",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "00ea7a0baa204344df92733031044cf7702eb476d4e692571c5919aaffa81e5a",
+      "tests/test.sh": "1ab985521bb36dce2c39547b218de5b8cc1ae47b2563a5a405f748a2c6ab256b"
+    },
+    "image": "swebench/sweb.eval.x86_64.sympy_1776_sympy-24539@sha256:b6303273066473c21cbf7b97d26f6bb214a5a24ebe6c65b8f26234e3315f7a4b",
+    "environment": "sympy__sympy-24539"
+  },
+  {
+    "id": "django__django-16032",
+    "version": "4.2",
+    "base_commit": "0c3981eb5094419fe200eb46c71b5376a2266166",
+    "failToPass": 2,
+    "passToPass": 77,
+    "sha256": {
+      "environment/Dockerfile": "08fddcf7482470d1e96cebf839589a6114d5d4050afd8cc41baaa1f68f6674a1",
+      "instruction.md": "843bb7fdc3054d4b61037e0d9d6a81890ff52d798e1fe7db28068f43b6904508",
+      "solution/solve.sh": "0507e35c7aeaed8cfec7b2195cc9209091d86131dc722216794a2f657e846ca3",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "384599dc9db281ffcd701d33336c4d5862928175fe8e3da7a9175b4212bb4b02",
+      "tests/test.sh": "bd21fdc83bb16fd754dbe5fab37c839a3d14952d1a068926756d40a48c7edb15"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-16256",
+    "version": "4.2",
+    "base_commit": "76e37513e22f4d9a01c7f15eee36fe44388e6670",
+    "failToPass": 9,
+    "passToPass": 53,
+    "sha256": {
+      "environment/Dockerfile": "6501440dc8d321fa090a3acefbaf22a000c6ae2f21948d4a8173c197edccb81a",
+      "instruction.md": "f741ce801881b1d972f550184f0e0f5a9c59263557ede96fa0c80f089e055834",
+      "solution/solve.sh": "df692c7b5c88abe2e2edae14d20e31832d522f2f90a27e9cd8c642aec19e27f6",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "0611ebddd02c79588a74b3b014b61c153819f47c9cae23e233e2315bf6035ff3",
+      "tests/test.sh": "fc926cfd9147cba4207aaafdbeb08d10ddace2378177dea068d47f1a97e06c24"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "pytest-dev__pytest-10051",
+    "version": "7.2",
+    "base_commit": "aa55975c7d3f6c9f6d7f68accc41bb7cadf0eb9a",
+    "failToPass": 1,
+    "passToPass": 15,
+    "sha256": {
+      "environment/Dockerfile": "cb773542aaaa57bd1207ef16c9043ce02677180cf018b4a010570f15d4a1c13e",
+      "instruction.md": "c8f618a73662951809b75d56e2f6743203138a82223c2a963e6de26f2fa3199c",
+      "solution/solve.sh": "193b17d14c63b12a38c432d853c42decdc5ce1148233bc8fdf1bb67d79934bcd",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "0d735614a1dc69264dc838c0d1ca44b53b493575b84aa1d04322e86e3756155c",
+      "tests/test.sh": "e136c3fb56658be7b9969049771fb852d68eb02c531a52bf3ee1ec59356d0aa5"
+    },
+    "image": "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-10081@sha256:58951c0d236ade36cd508d48e87819c488ed28c60abda963f8d4df99d89c030c",
+    "environment": "pytest-dev__pytest-10081"
+  },
+  {
+    "id": "django__django-15916",
+    "version": "4.2",
+    "base_commit": "88e67a54b7ed0210c11523a337b498aadb2f5187",
+    "failToPass": 2,
+    "passToPass": 149,
+    "sha256": {
+      "environment/Dockerfile": "64529f370b68c6166f1bd60610637a630c6fd80e0186e60acf27f024a4f45dff",
+      "instruction.md": "a92118c9b1e85d6961bfea2e5a1f658e55c31d7987b2f4ff90baa87e0360e7af",
+      "solution/solve.sh": "6b035acea910fe766f20a7308361f6733c8eb4f7cacf4f6c04d03005929ea575",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "431a9824186572d2318f45c6b5244af6abbdbe8814df8815de0e69a8e4911f5b",
+      "tests/test.sh": "61e86e1f3ba12ab0d33b39b4812214be6e983cae07578a85ead60ba4626c3216"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-16662",
+    "version": "5.0",
+    "base_commit": "0eb3e9bd754e4c9fac8b616b705178727fc8031e",
+    "failToPass": 1,
+    "passToPass": 51,
+    "sha256": {
+      "environment/Dockerfile": "033bbd6d0801b34783f6f48de2c41c91207aa038938f6e4e79241ce92110ada3",
+      "instruction.md": "1e6b0f272de062b7d8394b9155e0d721e083a797f4eca32d16d0ce147acae6d7",
+      "solution/solve.sh": "95ca157cd9e91ec68ca843df962c3e05b009952d851663ebfc2cb6784257f56a",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "82510339c3fb3e14cff96054097192a125f78823e01882ec594a4711a66cf5a6",
+      "tests/test.sh": "1e43de8f82cf9955af24e78a62fb7597eab2f9ee47c06bdd28d5f3433cedf2b9"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16801@sha256:bf5b15c89525d7f261129af8ee12147da7506193793edcd950f8fce070c4a358",
+    "environment": "django__django-16801"
+  },
+  {
+    "id": "pydata__xarray-6938",
+    "version": "2022.06",
+    "base_commit": "c4e40d991c28be51de9ac560ce895ac7f9b14924",
+    "failToPass": 1,
+    "passToPass": 430,
+    "sha256": {
+      "environment/Dockerfile": "c2a59404d07a5dc286346015f3285992f53ed3af99676a6a6ac7fa6e51f704e8",
+      "instruction.md": "6763f091123b2f9cf5f8755a791cbcee40df30c8beb38a06958a61093d485af0",
+      "solution/solve.sh": "9b8782051f56dca7b9d67301b3dd532fc42b7e5e8b4511c47c816d6c7f91d27d",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "bc5260e1c227eed4bad040dbea5b4b41e7de3fdc734330c96f8a637947c2bb7e",
+      "tests/test.sh": "6792cbd0b14701b3ffbb6e4661051e9b44580e1fb59f9d690144daf5b70e1ee1"
+    },
+    "image": "swebench/sweb.eval.x86_64.pydata_1776_xarray-6992@sha256:a70eb8c7e98b984c8c9a75c8e165d564d2f0bd16c1717320dbab40f771691112",
+    "environment": "pydata__xarray-6992"
+  },
+  {
+    "id": "django__django-15732",
+    "version": "4.2",
+    "base_commit": "ce69e34bd646558bb44ea92cecfd98b345a0b3e0",
+    "failToPass": 1,
+    "passToPass": 125,
+    "sha256": {
+      "environment/Dockerfile": "87b9c1671283d47991b7bb6f7453cb7acdfdd22b79f62ea47eb8bc46e75385e7",
+      "instruction.md": "90fc96d9d1a018f7696e94e94ab99d0f37b3206c6a3034bae887310124cff2d6",
+      "solution/solve.sh": "e2fca8c915727fd72cf6a98c251db9175ce2835b1c1f2f9d8792e1041fcd35e3",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "cecb9a343b96634cc2fcde25b1490ed230b83ccf29babf4845a3b5375525b174",
+      "tests/test.sh": "2c38bc93742e6c6bbcf2866b29c49885eb1acd080b60d75cb4c36663669bec47"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-16454",
+    "version": "5.0",
+    "base_commit": "1250483ebf73f7a82ff820b94092c63ce4238264",
+    "failToPass": 1,
+    "passToPass": 45,
+    "sha256": {
+      "environment/Dockerfile": "cfc5ee6f0ccc839946157954deb7dd9a298c86f9f0d2f439b19ae111953d44cf",
+      "instruction.md": "a0ba00a5b2b19ba351853100356b96a7a0fd15f8893784cce6ecaeca39576868",
+      "solution/solve.sh": "8c3eaac57f0eb1c0b5292dd8bfb15bb3c4fb5720217354f563c3b68eecb188f9",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "8272ebe800af1b30514ba501c55df203349c47c1c6c9302e0a7833abe17f8098",
+      "tests/test.sh": "60068d75f67fdc01dc61d2140b7b23c97c8e52a62fbf8fbfa7443f3dcaef166b"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16801@sha256:bf5b15c89525d7f261129af8ee12147da7506193793edcd950f8fce070c4a358",
+    "environment": "django__django-16801"
+  },
+  {
+    "id": "sympy__sympy-24066",
+    "version": "1.12",
+    "base_commit": "514579c655bf22e2af14f0743376ae1d7befe345",
+    "failToPass": 1,
+    "passToPass": 30,
+    "sha256": {
+      "environment/Dockerfile": "63cd631d010af9577bfcd5d6b297fd6cd374df6e50a0d20680ddf176b71e9de0",
+      "instruction.md": "f96812d2e3e17bd07f17b6e553bc354c0bd522bf3dcf81aec841676c8a371b7b",
+      "solution/solve.sh": "02609073dcb20383f082a33829ed7f101ed4016327f62e3a125ba2bce9dc03a4",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "2361438b654272e9260a750f5e0c29b7016ef12ce91ee30bc7208dcbd7edef60",
+      "tests/test.sh": "ce8d58ab3b2438c7fa8cf743c450a3ab9c4e13cb477fbfa98acc1195aab301f2"
+    },
+    "image": "swebench/sweb.eval.x86_64.sympy_1776_sympy-24539@sha256:b6303273066473c21cbf7b97d26f6bb214a5a24ebe6c65b8f26234e3315f7a4b",
+    "environment": "sympy__sympy-24539"
+  },
+  {
+    "id": "django__django-15731",
+    "version": "4.2",
+    "base_commit": "93cedc82f29076c824d476354527af1150888e4f",
+    "failToPass": 1,
+    "passToPass": 58,
+    "sha256": {
+      "environment/Dockerfile": "9e47c59660b726506ec85846998b597b21b9fe7d3b4634f68b1bb4c2a86f4b66",
+      "instruction.md": "81f8f9b20d438c23a73e4a16572d292b818fcf8579c8168322e48927ba4cfec3",
+      "solution/solve.sh": "69f77e287f2e0a6c5f4ec3341899b6838c68ea0cd614be929f73a1d639b92c7e",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "a126681a322fd6c0387bc5fc40a14eb56970ba6f30b506de11eadeb537744c51",
+      "tests/test.sh": "2d1195b4d7d33f31caf7e02845ac938974ee931e97c23498d5c6edbb9fe2edaf"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-16263",
+    "version": "4.2",
+    "base_commit": "321ecb40f4da842926e1bc07e11df4aabe53ca4b",
+    "failToPass": 3,
+    "passToPass": 100,
+    "sha256": {
+      "environment/Dockerfile": "69913e3d2bfb4629c18dd6a21bce000257e41df85dbd6d8cb15b7392669b5c7f",
+      "instruction.md": "75fcfd25e768b2f4adf8d572f2fa6922829931e5d3d76f3dc3d8fc87920c9e83",
+      "solution/solve.sh": "be25460cf6f6f943797008b7a07991eae5934df1fd165f8b80a5bb106e1429bc",
+      "task.toml": "ca40c00e9bbefe537b43ada5e67b95c34b3e7ab62c51a9dc74786dc181cf8fa1",
+      "tests/config.json": "6bebbdc0ca7dea72b2b4fb1ccff023f2fa36a0d4bb407c6a7c275a59b13b7af3",
+      "tests/test.sh": "b415828d3c26dd83410e1b713f7aa5944ba1ae4ae5bda5911b870003c2064acc"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "pydata__xarray-6992",
+    "version": "2022.06",
+    "base_commit": "45c0a114e2b7b27b83c9618bc05b36afac82183c",
+    "failToPass": 12,
+    "passToPass": 945,
+    "sha256": {
+      "environment/Dockerfile": "be8eb8c32b87e9c13d9f830cd5f8f5e49eeb0ea09aceb92767f3604ff4643c96",
+      "instruction.md": "32629998a8ab67985afb48b0cbeae0be612aedc804a37bae5fb78c23f00302e2",
+      "solution/solve.sh": "c1eecc840efe517ccd99595d3d2635b2f2ef32516bf59d9afedaf8ba27e022fb",
+      "task.toml": "53c7d2e525a3acde575349b69a275f97affc0040d598f4572abe3217d87772ac",
+      "tests/config.json": "f1ecd35268ff5fcd8a2d75ce1b816cd1d475952aac5d3314fa157674cb2f1be7",
+      "tests/test.sh": "e152c7defb6e03a8b1dae35f3b4162f6dc4c57802aa0ce1673bfb6828b594a0c"
+    },
+    "image": "swebench/sweb.eval.x86_64.pydata_1776_xarray-6992@sha256:a70eb8c7e98b984c8c9a75c8e165d564d2f0bd16c1717320dbab40f771691112",
+    "environment": "pydata__xarray-6992"
+  },
+  {
+    "id": "django__django-15957",
+    "version": "4.2",
+    "base_commit": "f387d024fc75569d2a4a338bfda76cc2f328f627",
+    "failToPass": 4,
+    "passToPass": 89,
+    "sha256": {
+      "environment/Dockerfile": "e26bfded941bad95926a5fd7a4abbb50d4f91bb9bbf5a273566e4cecfbfc11f2",
+      "instruction.md": "ad6a72f5101f869a338a1944ab5cfbfe71627b8c2b0aebe4088f7e21813f031f",
+      "solution/solve.sh": "cebeea46e1178ad6c4024938d9923b23574a32ec6d13c53e4da42a18f71a3f8c",
+      "task.toml": "ca40c00e9bbefe537b43ada5e67b95c34b3e7ab62c51a9dc74786dc181cf8fa1",
+      "tests/config.json": "07c54d804b9a4fb4d1cf8714c0156b70f39729b50a914d387a070de02d77da6b",
+      "tests/test.sh": "377b9992d6dbef0c0809a6240ceee3de876a21889236ae08f255d4c24d700f9e"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-15957@sha256:0bd385831cbdab9d5b49d502708eeb831c290b856a8bd7b49ad889945b96452b",
+    "environment": "django__django-15957"
+  },
+  {
+    "id": "django__django-15741",
+    "version": "4.2",
+    "base_commit": "8c0886b068ba4e224dd78104b93c9638b860b398",
+    "failToPass": 2,
+    "passToPass": 104,
+    "sha256": {
+      "environment/Dockerfile": "027677605435ccad1ad1a4235a111e355de78dcc2461932f3a02b835ca4c22f5",
+      "instruction.md": "d892b6b6dd109116f92edea092599b771095e4d3dc0646d2a4fde0223c879c19",
+      "solution/solve.sh": "465489c5cb63153570d2970b5f2044b650dd86856dc2821e4f54442f7a74f1b2",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "e3ee7e99613305cf32c6f7e8b6a071e8426e8fb8ee2abf11bb47b652ecee84af",
+      "tests/test.sh": "6cc7e0d82f7d4f5df24ce860dd8a39cb6e8adecc5328b3ca0c56e69b06f4db04"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-15851",
+    "version": "4.2",
+    "base_commit": "b4817d20b9e55df30be0b1b2ca8c8bb6d61aab07",
+    "failToPass": 1,
+    "passToPass": 8,
+    "sha256": {
+      "environment/Dockerfile": "697fc151487634c25353813636600cd0308a5a8403340de7b13c145a5bcd37ce",
+      "instruction.md": "865bafa39ee28f0cdf442d04f7307de65ffdb8b3935654f77ae10b7186742b06",
+      "solution/solve.sh": "4f78a6cf8e9e523b1f2014940ab81e1323586d205e1eb4324ee3a28366c91e5f",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "17d6d8ad100f78d4ac3498933f08dfd64353462528bd23fe5c71f31e4785f113",
+      "tests/test.sh": "e6f1fe49a3c76bbb9ac71bd462880cc9b1cf51314cf46bef09d12aaa9a73ab67"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-15863",
+    "version": "4.2",
+    "base_commit": "37c5b8c07be104fd5288cd87f101e48cb7a40298",
+    "failToPass": 1,
+    "passToPass": 9,
+    "sha256": {
+      "environment/Dockerfile": "b61424792a1de4a75ef22c2085b3e17a3261136e194599318f819ce38f861ac8",
+      "instruction.md": "a5979495a0a35459a0e1c04d9bae524401d682406fd55c516ddcd256d702bca3",
+      "solution/solve.sh": "ee45928730bbf9bc038cf50f58d8c13292ba540633ff327dad68017df43232ba",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "bd2469f0093a03c170d4e25af9e66222f211c2726e477fc0d9998ac8097112d0",
+      "tests/test.sh": "76b5aa5df68d6960a5a7b8d53a7920e2d3627692f58f9f1b98fb4e4284d6d879"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-15930",
+    "version": "4.2",
+    "base_commit": "63884829acd207404f2a5c3cc1d6b4cd0a822b70",
+    "failToPass": 1,
+    "passToPass": 88,
+    "sha256": {
+      "environment/Dockerfile": "2cd12062bfb27f242d30a998a7cd63aad323b7b9b1166f01d4ac413e45ab985d",
+      "instruction.md": "5ed954cbe002c1b7f47c350cdfef80f5e624ecb111344e3c650c657d68b89a14",
+      "solution/solve.sh": "734c8237b0c3da3473e9d3b9560820c67c94d2f9f1e6446ccef54cc98bbcae96",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "19e846acd2b0fa178c12706f7593b471f604a8adb0dceb1832992c385c911208",
+      "tests/test.sh": "07d567e78ce06e6a349cc15132f0aeb121c832a23ff287da6b42750f25d0eb0e"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-15987",
+    "version": "4.2",
+    "base_commit": "7e6b537f5b92be152779fc492bb908d27fe7c52a",
+    "failToPass": 1,
+    "passToPass": 52,
+    "sha256": {
+      "environment/Dockerfile": "8da919a1cfee6b51004c672ac1d608cd97ab7d0763493a0c2c29eb84da8a23fb",
+      "instruction.md": "e752864d48198584e460b95d67452a70a3dd17482c4132e7be19251aa6dc9b82",
+      "solution/solve.sh": "83618c35a2c88aef69bffb9864326557419640a5089caa23cbb9a517bb5473e2",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "8b49b96d0cc124a03c69561cd1ee1c4fbc1a904a602989f37a5faf4d2231321e",
+      "tests/test.sh": "081f270495940ef8838fdef56a2adc35b4c7bcea66618f5cbb1cffd6c0f9efd1"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-16100",
+    "version": "4.2",
+    "base_commit": "c6350d594c359151ee17b0c4f354bb44f28ff69e",
+    "failToPass": 1,
+    "passToPass": 59,
+    "sha256": {
+      "environment/Dockerfile": "ac7393eb1abd1e109b3b0d6a6cb617d9d56c8b3b824125b9b14a7790ff21796d",
+      "instruction.md": "3fd7713e55d7f62a7cd327f71f2c36f9c0716c7a75711e998ddcbe32fd18fb54",
+      "solution/solve.sh": "3828ecdbd794221910df84e26c8d1079c4d6ee970ea77cbb9615506a36e2bf57",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "c74ab20e782e4d06d0e09972c42853e5189be6436473e86c8de8b5612930f800",
+      "tests/test.sh": "8a534f18aa40443654a3755462e7d34761faaa0707f95e32abf99bf9b88dcd18"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-16116",
+    "version": "4.2",
+    "base_commit": "5d36a8266c7d5d1994d7a7eeb4016f80d9cb0401",
+    "failToPass": 1,
+    "passToPass": 137,
+    "sha256": {
+      "environment/Dockerfile": "b6f146b642a9734ad95348666ad74e0774379962a310f321150ea30536760337",
+      "instruction.md": "fa261df052ae7dd43cef6b2557412fdd70ba2f4a6643f61ba4dd02c8fa6e79dc",
+      "solution/solve.sh": "a6d2a53d636dab01010e37497a9fdafb406bd01fb7cdb50b78738581ca1261ec",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "b8e88e5e6d5f0aa6a55d0bd7fdbf09664745db6b0087ec0a694897e18ec82080",
+      "tests/test.sh": "df5d82d7b3192af020ca18e3e6b684ca8f858c5af21673b9ed9c844fa7d09a3e"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-16255",
+    "version": "4.2",
+    "base_commit": "444b6da7cc229a58a2c476a52e45233001dc7073",
+    "failToPass": 1,
+    "passToPass": 36,
+    "sha256": {
+      "environment/Dockerfile": "0141cca76ecee6e4153f4680626152adf5e08a88197e553a7b9bd54f2b67b6e9",
+      "instruction.md": "6afffa4e2cb78ff4c427833eba0d88129cece3dbb8481ee983d48de0b65a019f",
+      "solution/solve.sh": "530b122cde2839be8a60f9b98ed611c50bcf30a2986adb6fb883cc485dc28f6f",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "d7508f86fef46fb328b37d45bba1df059e4913d0d2ef863b97684da2935a02b0",
+      "tests/test.sh": "322bc8c4c21b0a2193157e39f6a0d3408ee888ffa4f294dc169dd3c7e0ece0d0"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-16569",
+    "version": "5.0",
+    "base_commit": "278881e37619278789942513916acafaa88d26f3",
+    "failToPass": 2,
+    "passToPass": 111,
+    "sha256": {
+      "environment/Dockerfile": "961eee1e200a9352194e85d3c196259c1c06538cfb417526ae726389fefcd6ec",
+      "instruction.md": "418716f80087d9376eb27507d0aef896991b16598558d2136204d90a0e8fab22",
+      "solution/solve.sh": "83babee61bcf6044d7955f348197d1aec4f9b68c7f57ccbf9263ae0c75562a60",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "5b06149ea6ebb64f0b8dbfe6494152020b5f05c5db47c8599986ae6d5e0176f5",
+      "tests/test.sh": "1e052677f79215730d058867295ebb5d77977d89389fbd595a21d33d7be04f03"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16801@sha256:bf5b15c89525d7f261129af8ee12147da7506193793edcd950f8fce070c4a358",
+    "environment": "django__django-16801"
+  },
+  {
+    "id": "django__django-16595",
+    "version": "5.0",
+    "base_commit": "f9fe062de5fc0896d6bbbf3f260b5c44473b3c77",
+    "failToPass": 1,
+    "passToPass": 37,
+    "sha256": {
+      "environment/Dockerfile": "4adc61db3cd18496518be84d72d6ba6e23dd082d0382323a8afb52a1b40f989c",
+      "instruction.md": "548fe78baf808414758e99cd38b246be1bdc0576b230463d87105805286bd8fe",
+      "solution/solve.sh": "1e995d464a9f9a9e576e48bc9dda12d48f114ee71851ca12a9f7541ed6c2cb1f",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "8d7dfac9882665de4395c381b058f0e1d63ad80d1615cd2282389890c15800da",
+      "tests/test.sh": "526ed421d7f48f0e850700059cb271df2051e55d13ff2cb9e714f3e10bd98c66"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16801@sha256:bf5b15c89525d7f261129af8ee12147da7506193793edcd950f8fce070c4a358",
+    "environment": "django__django-16801"
+  },
+  {
+    "id": "django__django-16642",
+    "version": "5.0",
+    "base_commit": "fbe850106b2e4b85f838219cb9e1df95fba6c164",
+    "failToPass": 1,
+    "passToPass": 21,
+    "sha256": {
+      "environment/Dockerfile": "fb41a7d4f3b65819d17bed0c375d2d200f9fe2bc6b1897d48ccfc23d6105764f",
+      "instruction.md": "0982a5b1e352cefb8f799c771209c972f79c13a2b82a83b9a63ebe6ac9f85b29",
+      "solution/solve.sh": "93285c4a7ec86fd458f508fc0b204e5c6134dbfc07b37a73a18b6870fe5b9434",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "3af346099bcefbfec649b350ec861442a1208c3ba6a9426a47096c71f472c965",
+      "tests/test.sh": "6436459a1c45df101627cd97ad9c91b22fedfebf087ba8cd1b5904008c2580de"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16801@sha256:bf5b15c89525d7f261129af8ee12147da7506193793edcd950f8fce070c4a358",
+    "environment": "django__django-16801"
+  },
+  {
+    "id": "django__django-16145",
+    "version": "4.2",
+    "base_commit": "93d4c9ea1de24eb391cb2b3561b6703fd46374df",
+    "failToPass": 1,
+    "passToPass": 174,
+    "sha256": {
+      "environment/Dockerfile": "14b1039516ab50be89b0d69455c98629495c982480534c148523670464563c48",
+      "instruction.md": "12e9fdfbe58303580a795653829cd003a8d1a361d172e21814b704e3f2d1293e",
+      "solution/solve.sh": "156529c7e2b8db2fe5cd6cb94bfc9c0d573a8070362af9359329721b01ba0c1a",
+      "task.toml": "9924372b7d74410598630e5c623a4452ab534208fac518f25d8ba74c2a11936e",
+      "tests/config.json": "034b09edaddef2ad6f197c90b59f1de127f226c45cda6d47491aebae156f2df7",
+      "tests/test.sh": "fda3bf339abf34e8f06d7e16b69a91f4feeaadc73ec17f9ab93eb16ab79f6cc5"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-15814",
+    "version": "4.2",
+    "base_commit": "5eb6a2b33d70b9889e1cafa12594ad6f80773d3a",
+    "failToPass": 1,
+    "passToPass": 29,
+    "sha256": {
+      "environment/Dockerfile": "ae2222b53d3924266e7005fc1c49844dd1214383e52eaf7988ff676870722d96",
+      "instruction.md": "9d0b3e577e8db2e0e24e49ade1441422a6405c4109b12b2171abc4548ed9f9d2",
+      "solution/solve.sh": "b7535b958153b3394432b23f55ed3ccb05c59b4e328564faaf5ca04c9c62f00f",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "38d6849cb36df59d4edf025c91103a72713be1d6eaf711dcb2146de982e8b888",
+      "tests/test.sh": "aaf61fa212f4a4e73912b00b0d13bfe53544ed7bb683ec9915d0b668e98781fc"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-15973",
+    "version": "4.2",
+    "base_commit": "2480554dc4ada4ecf3f6a08e318735a2e50783f3",
+    "failToPass": 1,
+    "passToPass": 157,
+    "sha256": {
+      "environment/Dockerfile": "495bee81dd775a6c377d4fe16e27c7071c47e5f344f84a2add4edde9ef0ddb20",
+      "instruction.md": "50c32428c631a5ebd0f1c8753a06dfff259249148c18703f0ed1f5b0d8ea898d",
+      "solution/solve.sh": "d82b1f895e6defbee217b2bc609481923f2b6d52e257f832266fbd77ec87da49",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "88976bb77edc65a632f2ee99010f37b4285879aeed0d53d6851a7a8cca1e0a3a",
+      "tests/test.sh": "861e2aeac56e183f429878a5f0ddcda0a716f9a2ce66f9246df5a176867bf2fd"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16263@sha256:82700a720fd444baafe5b0a83a16784dad712f8da1dc2c2b7070a5c6650e0739",
+    "environment": "django__django-16263"
+  },
+  {
+    "id": "django__django-16502",
+    "version": "5.0",
+    "base_commit": "246eb4836a6fb967880f838aa0d22ecfdca8b6f1",
+    "failToPass": 1,
+    "passToPass": 4,
+    "sha256": {
+      "environment/Dockerfile": "19a53f411efac0fdec6f12ad0d5c660d9d5a75af00b83b38b817dfc1e6fc8cf2",
+      "instruction.md": "6b3b4fd540aedf38661c61b22c002d72b3f765342a81be10cbf23fac66e97e1c",
+      "solution/solve.sh": "24644fd326a165dab33505b604c1e711ba12631185aaf0fdb705581927e23bb3",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "d8cc63b40f704ee946597c27ddb3992051b83a2f7de3cef99c30a9eb3e55357b",
+      "tests/test.sh": "d857594829b11ce987ae8e44cb56db3151e1b82cfc69fc3bfc7c78c42c057189"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16801@sha256:bf5b15c89525d7f261129af8ee12147da7506193793edcd950f8fce070c4a358",
+    "environment": "django__django-16801"
+  },
+  {
+    "id": "django__django-16485",
+    "version": "5.0",
+    "base_commit": "39f83765e12b0e5d260b7939fc3fe281d879b279",
+    "failToPass": 1,
+    "passToPass": 9,
+    "sha256": {
+      "environment/Dockerfile": "804ab1efd55bf5702b1b0caa5ff5886b61224d38f114783a05a8652bb0326df7",
+      "instruction.md": "4eeb27fcf79c73b083687ca44ef57b851d3cfa5ba900adcef6188a6ae9848828",
+      "solution/solve.sh": "85fc40bbbb22f17672a8ec7a2444b800db7b2e58a36d5c3eb78d84421eb09dca",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "8425b88e7b4f1c6527ce3fc1e9e03b18e7b71f0a230f1f7b8fd479f029aeaa26",
+      "tests/test.sh": "30708b4462bcf49aa7a68019087290b43d797af6fa1a92e9807c12fbbf934bee"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16801@sha256:bf5b15c89525d7f261129af8ee12147da7506193793edcd950f8fce070c4a358",
+    "environment": "django__django-16801"
+  },
+  {
+    "id": "django__django-16493",
+    "version": "5.0",
+    "base_commit": "e3a4cee081cf60650b8824f0646383b79cb110e7",
+    "failToPass": 1,
+    "passToPass": 91,
+    "sha256": {
+      "environment/Dockerfile": "0b5c627d10253e25414b447d420b3e1fd5b172b3de2642a06ba498260fb8d90c",
+      "instruction.md": "8676004ab49aa1d2274e772331908df27ab3b16542ee6452cc203fcabac956d7",
+      "solution/solve.sh": "f4d50e3bfd71fce75c9182135012318c452eb5b71464b55ec9f0665fe39949e9",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "ede257c70ba282aa391fe0df641b45b1628739537da9b8adf1297742afce6af8",
+      "tests/test.sh": "871866eadc737b68cc754ed7d0b0d51473dbcb8ca1c9af97936ef3789a34bad7"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16801@sha256:bf5b15c89525d7f261129af8ee12147da7506193793edcd950f8fce070c4a358",
+    "environment": "django__django-16801"
+  },
+  {
+    "id": "django__django-16612",
+    "version": "5.0",
+    "base_commit": "55bcbd8d172b689811fae17cde2f09218dd74e9c",
+    "failToPass": 2,
+    "passToPass": 335,
+    "sha256": {
+      "environment/Dockerfile": "58a5d4a0028897c0d5e76ff1b9f0b48fe92ffc257899de22c0bf1086a4f12daf",
+      "instruction.md": "4c58f800adb4d06805d0a2c068970a9c86a436e3fcf80399fe833bc79d248249",
+      "solution/solve.sh": "77a0da0c623810b26b04d7b645aa002be80251b6812aa6e45eda055b91982e39",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "9bc869645820613bee982973a1e91f04ce09e63d4b543f85bd82391e6d4f9c68",
+      "tests/test.sh": "c6cac40ad751c30970f56657f9f489ad949c8de0cd8bedaa34915d68a922a59d"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16801@sha256:bf5b15c89525d7f261129af8ee12147da7506193793edcd950f8fce070c4a358",
+    "environment": "django__django-16801"
+  },
+  {
+    "id": "django__django-16819",
+    "version": "5.0",
+    "base_commit": "0b0998dc151feb77068e2387c34cc50ef6b356ae",
+    "failToPass": 1,
+    "passToPass": 38,
+    "sha256": {
+      "environment/Dockerfile": "c4cc98f462ebea170f433b9e6a94491352e7fcdc6891ffb2842b7472baf1edfc",
+      "instruction.md": "18f80af52c165bae59f7c0376c157a1e7b29c8ce92fc64e47f0febd991c1516c",
+      "solution/solve.sh": "4e8e214d2f42175440eabb3b8b295aa8b6eb44317615f10dd0a4019b6a4cc693",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "97c44da47191f4edc17f2a1917aa99349b1a12374e27073cc2257e4305f50a41",
+      "tests/test.sh": "a1a810a778d3a8cd5fc2812b4b286b736b4abd9dc4f3df3e74424d3f136da33f"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16801@sha256:bf5b15c89525d7f261129af8ee12147da7506193793edcd950f8fce070c4a358",
+    "environment": "django__django-16801"
+  },
+  {
+    "id": "sympy__sympy-23824",
+    "version": "1.12",
+    "base_commit": "39de9a2698ad4bb90681c0fdb70b30a78233145f",
+    "failToPass": 1,
+    "passToPass": 2,
+    "sha256": {
+      "environment/Dockerfile": "e74582153ed52712932f6f1c6304d0a5a75ea2d5b6dbb62c0bca3ae07141d78e",
+      "instruction.md": "f9f303049263b1838edb122a68b799aea4bf7db829ac714700f6ecc42575bd8f",
+      "solution/solve.sh": "52299856705523fe2b999a721d21c4e5f89454f3f6d4d2255be36c3be792387e",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "101dfa02e5d346e3d268932a71b94de12ae4b72366a57afbcad53755f9362206",
+      "tests/test.sh": "a051a98446b97c1b14e5b217c977b7d71b30600353adc9f14be5f78fb4a83efd"
+    },
+    "image": "swebench/sweb.eval.x86_64.sympy_1776_sympy-24539@sha256:b6303273066473c21cbf7b97d26f6bb214a5a24ebe6c65b8f26234e3315f7a4b",
+    "environment": "sympy__sympy-24539"
+  },
+  {
+    "id": "sympy__sympy-23950",
+    "version": "1.12",
+    "base_commit": "88664e6e0b781d0a8b5347896af74b555e92891e",
+    "failToPass": 1,
+    "passToPass": 4,
+    "sha256": {
+      "environment/Dockerfile": "87052ac5eb1567ce79db80eaf4f323d5dd710679e31c3075340f9bb9bf60639e",
+      "instruction.md": "b56221e6a6bb28b09a09c076fdba0cbf1cb9d256956c52345ec825ccd52f61db",
+      "solution/solve.sh": "34975696489d43ebb0fd5ed707bf6801d25a378680f8d9d0e497b4521253357e",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "d439d589112f630ffe1c29040eeadde782db9cd6d7bcca0266bffaabf9a6e2e0",
+      "tests/test.sh": "78f372647d4ca02d8ce2546820000b8ecf8a6e76a94be78fbbf43e9397fe5ddb"
+    },
+    "image": "swebench/sweb.eval.x86_64.sympy_1776_sympy-24539@sha256:b6303273066473c21cbf7b97d26f6bb214a5a24ebe6c65b8f26234e3315f7a4b",
+    "environment": "sympy__sympy-24539"
+  },
+  {
+    "id": "sympy__sympy-24213",
+    "version": "1.12",
+    "base_commit": "e8c22f6eac7314be8d92590bfff92ced79ee03e2",
+    "failToPass": 1,
+    "passToPass": 31,
+    "sha256": {
+      "environment/Dockerfile": "d51130f0c30603e14f5acef34e4a9efdbac9c1c75ed6066a6c71ae4161943811",
+      "instruction.md": "643ce391df54dc5676bb5ccb2bc1f1a1963be8b0f54cee9bc816a1fe1ca2310b",
+      "solution/solve.sh": "f1cd6edadd5f22acfef675e7cf690b2c2baf2015be266e241d242d11887d5ca8",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "83d53352ec6470a60362166978b2c42c313421e3e72965265be1471d8c7fa240",
+      "tests/test.sh": "93231107b525680a3029fff8462ab9927e288786fea736dad8f8e5df20a34c3a"
+    },
+    "image": "swebench/sweb.eval.x86_64.sympy_1776_sympy-24539@sha256:b6303273066473c21cbf7b97d26f6bb214a5a24ebe6c65b8f26234e3315f7a4b",
+    "environment": "sympy__sympy-24539"
+  },
+  {
+    "id": "sympy__sympy-24443",
+    "version": "1.12",
+    "base_commit": "809c53c077485ca48a206cee78340389cb83b7f1",
+    "failToPass": 1,
+    "passToPass": 1,
+    "sha256": {
+      "environment/Dockerfile": "2f0c8f3d156ce5f51457898d18f720afb50b663dc7bd26b6022d0c5cae93c1a5",
+      "instruction.md": "465efb86a6aacc25222e99cb78b1cdd86248af5a67b27ae1c4a043c1c126c0d4",
+      "solution/solve.sh": "95fd98e758a0a992cd82281ab532c66ffc60e2049a67fbd8c16ce9c1b79ea99f",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "2945e22ac8e714a1b730ce0d17442476b612f52d39afbc7fe49e8c9956b8b1bf",
+      "tests/test.sh": "f40d763ae5c4dbf0584fd64ecc6e0af1a673bd6c7d4bdae4b1bc0bac45c4be1c"
+    },
+    "image": "swebench/sweb.eval.x86_64.sympy_1776_sympy-24539@sha256:b6303273066473c21cbf7b97d26f6bb214a5a24ebe6c65b8f26234e3315f7a4b",
+    "environment": "sympy__sympy-24539"
+  },
+  {
+    "id": "pydata__xarray-6721",
+    "version": "2022.06",
+    "base_commit": "cc183652bf6e1273e985e1c4b3cba79c896c1193",
+    "failToPass": 1,
+    "passToPass": 1405,
+    "sha256": {
+      "environment/Dockerfile": "6129328d67224102fa5a0228eb33db65420dfcbe1362f58efaa6d3478d7d6a91",
+      "instruction.md": "ed6994b8ad2c986a62b9895ee96e8a0b9f4bcfad3b4e0e4df295ae72d35e0635",
+      "solution/solve.sh": "9924f1b2c8c789b9630b49ddc3b611f38f9d3e90a822c5f88aae4639f21fe990",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "4055a5a6b1ff309b81b519a5118331ccdc5fb1d07f3b4d9211857670c942eedb",
+      "tests/test.sh": "bf0f6c34f963a435ad47d5fbdd55165d09e04226b1b1eda7b935e2525eea7425"
+    },
+    "image": "swebench/sweb.eval.x86_64.pydata_1776_xarray-6992@sha256:a70eb8c7e98b984c8c9a75c8e165d564d2f0bd16c1717320dbab40f771691112",
+    "environment": "pydata__xarray-6992"
+  },
+  {
+    "id": "django__django-16560",
+    "version": "5.0",
+    "base_commit": "51c9bb7cd16081133af4f0ab6d06572660309730",
+    "failToPass": 8,
+    "passToPass": 66,
+    "sha256": {
+      "environment/Dockerfile": "2c143d6c9b69f6142ab0e75fa3e453657568e85b8e3e608875850ce5d5d1d39f",
+      "instruction.md": "c613f7b5c29e2a3e0acf64f13718b3cb06636150b9587845fc44db361e52f642",
+      "solution/solve.sh": "7d92e63c2010de1ee295167bdec7e3136f3b7ba5e0e97433cbc32863ae3b977f",
+      "task.toml": "ca40c00e9bbefe537b43ada5e67b95c34b3e7ab62c51a9dc74786dc181cf8fa1",
+      "tests/config.json": "2b5af9e2d379f00d1f18cd842f3290bcd5050ed50fd2a7bc39b3a94316733a65",
+      "tests/test.sh": "ce27d8fffeb5803c91a1c328a45ca05af751948d285d1c112a0d57aa120e5c9d"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16801@sha256:bf5b15c89525d7f261129af8ee12147da7506193793edcd950f8fce070c4a358",
+    "environment": "django__django-16801"
+  },
+  {
+    "id": "django__django-16667",
+    "version": "5.0",
+    "base_commit": "02c356f2f3945b8075735d485c3cf48cad991011",
+    "failToPass": 2,
+    "passToPass": 24,
+    "sha256": {
+      "environment/Dockerfile": "3d401d8f87ecdc78a20314905c08b6d689096b1700a98129aa36c6ba2bc4a86e",
+      "instruction.md": "a1bac8aba7e7c3ae058d0678a169725aa8790d4768ed53ea6f91bf954da87967",
+      "solution/solve.sh": "b4a1b131ba8aeaa58a7e5cac82d9bf7e7f19a31d79deffcee5d311a4b2b09cf9",
+      "task.toml": "1fa46e271c9c5149c5fac93a9604428cf8a7ef57d43cf40a4f358a09a39b4b8e",
+      "tests/config.json": "dbe8ba880a5f5c43fde320c6c710fd7690f2d69b25618dfc69cfe07c2220b4f5",
+      "tests/test.sh": "6e961519c708dd839d7184cb0a75f634c4cb076e8431e087c5a77df3e3d13610"
+    },
+    "image": "swebench/sweb.eval.x86_64.django_1776_django-16801@sha256:bf5b15c89525d7f261129af8ee12147da7506193793edcd950f8fce070c4a358",
+    "environment": "django__django-16801"
+  }
+]

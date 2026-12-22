@@ -1,0 +1,25 @@
+# Allow-list source; never stage evaluator state or local configuration by accident.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/NOTICES.md
+!/manifest.json
+!/grade.py
+!/images.py
+!/protocol.py
+!/report.py
+!/solver.py
+!/status.py
+!/suite42.py
+!/wire.py
+!/test_grade.py
+!/test_report.py
+!/test_suite42.py
+!/adapter/
+/adapter/*
+!/adapter/base.mjs
+!/adapter/driver.mjs
+!/adapter/owner.mjs
+!/adapter/session.mjs
+!/adapter/transport.mjs
