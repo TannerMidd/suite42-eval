@@ -1,9 +1,11 @@
 """Only chat bodies cross the solver boundary. The host owns the destination and every header."""
 import asyncio
+import errno
 import http.client
 import json
 import re
 import socket
+import ssl
 import uuid
 
 from protocol import LIMITS, MODEL, RATES, digest, encode, require, save
@@ -27,7 +29,28 @@ class TransportFailure(Exception):
     def __init__(self, code):
         super().__init__('Provider transport failure')
         self.code = code
-        self.transient = code in ('network', 'timeout', 408, 429) or isinstance(code, int) and 500 <= code <= 599
+        self.transient = (code in ('timeout', 'connection_reset', 'connection_refused', 'temporary_dns',
+                                   'remote_disconnect', 'incomplete_response') or
+                          type(code) is int and (code in (408, 429) or 500 <= code <= 599))
+
+
+def provider_code(exc):
+    # TLS failures can carry numbers in the same range as socket errnos. Never retry them.
+    if isinstance(exc, ssl.SSLError):
+        return 'tls_error'
+    if isinstance(exc, socket.gaierror):
+        return 'temporary_dns' if exc.errno == socket.EAI_AGAIN else 'dns_error'
+    if isinstance(exc, http.client.RemoteDisconnected):
+        return 'remote_disconnect'
+    if isinstance(exc, http.client.IncompleteRead):
+        return 'incomplete_response'
+    if isinstance(exc, http.client.HTTPException):
+        return 'http_protocol'
+    if exc.errno is not None:
+        return {errno.ECONNRESET: 'connection_reset', errno.ECONNREFUSED: 'connection_refused',
+                errno.ETIMEDOUT: 'timeout'}.get(exc.errno, 'io_error')
+    return {TimeoutError: 'timeout', ConnectionResetError: 'connection_reset',
+            ConnectionRefusedError: 'connection_refused'}.get(type(exc), 'io_error')
 
 
 async def provider_io(fn, *args):
@@ -35,7 +58,7 @@ async def provider_io(fn, *args):
     try:
         return await asyncio.to_thread(fn, *args)
     except (OSError, http.client.HTTPException) as exc:
-        raise TransportFailure('timeout' if isinstance(exc, TimeoutError) else 'network') from None
+        raise TransportFailure(provider_code(exc)) from None
 
 
 class SolverPipeError(Exception):
@@ -198,7 +221,7 @@ class Broker:
                 async def read():
                     line = await provider_io(response.readline, 4 * 1024 * 1024)
                     if not line:
-                        raise TransportFailure('network')
+                        raise TransportFailure('incomplete_response')
                     return line
             await self.forward(read, packet['id'], send, record)
         except TransportFailure as exc:

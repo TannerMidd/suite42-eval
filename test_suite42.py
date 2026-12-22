@@ -1,4 +1,8 @@
 import asyncio
+import errno
+import http.client
+import socket
+import ssl
 from pathlib import Path
 import os
 import sys
@@ -8,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from protocol import ARMS, Config, digest, plan, tasks, save, load, encode
-from suite42 import (attempt, claim_info, finish, history, main, probe_evidence,
+from suite42 import (attempt, claim_info, confirmed, finish, history, main, probe_evidence,
                      qualify, record_claim, retryable, run, sealed)
 from status import Feed
 from wire import Broker, CORE, MODEL, URL, TransportFailure, count_tokens, metrics
@@ -73,11 +77,12 @@ class SuiteTests(unittest.TestCase):
         asyncio.run(check())
 
     def test_retry_eligibility(self):
-        for code in ['network','timeout',408,429,503]:
+        for code in ['connection_reset','connection_refused','temporary_dns','remote_disconnect',
+                     'incomplete_response','timeout',408,429,503]:
             self.assertTrue(retryable(dict(status='infra',resolved=None,reason='provider',code=code)))
         for status in ['budget','human-block','error','graded']:
             self.assertFalse(retryable(dict(status=status,resolved=False,reason='provider',code=429)))
-        for code in [401,403,400]:
+        for code in ['network','io_error','tls_error','http_protocol','dns_error',401,403,400]:
             self.assertFalse(TransportFailure(code).transient)
 
     def test_cross_run_and_selective_replacement_rejected(self):
@@ -116,13 +121,30 @@ class SuiteTests(unittest.TestCase):
             self.assertEqual(solve.call_count,8)
             with self.assertRaises(ValueError):
                 run(cfg,self.root,proto,pins,data,False)
-        self.assertEqual(load(self.root/'status.json')['phase'],'complete')
+        self.assertEqual(load(self.root/'status.json')['phase'],'drained')
         public = self.root/'public'
         self.assertEqual(len((public/'trials.csv').read_text().splitlines()),9)
         self.assertEqual(load(public/'summary.json')['overall']['final']['statuses']['budget'],8)
         for name in ('chart', 'cost'):
             self.assertIn('<svg', (public/(name+'.svg')).read_text())
         self.assertNotIn(tasks()[0]['id'],(public/'trials.json').read_text())
+
+    def test_complete_phase_requires_all_grades(self):
+        grade = dict(status='graded', resolved=False, seconds=1, **metrics([]))
+        rows = {i:dict(attempts=[grade]) for i in range(504)}
+        for expected in ('complete', 'drained'):
+            feed = Feed(self.root, self.protocol, rows)
+            feed.finish()
+            self.assertEqual(load(feed.path)['phase'],expected)
+            rows.popitem()
+
+    def test_local_failure_overrides_concurrent_transient_provider_error(self):
+        transient = dict(status='transportError',transportCode=429)
+        local = dict(status='localError')
+        self.assertTrue(confirmed([transient],429))
+        self.assertFalse(confirmed([transient,local],429))
+        self.assertFalse(confirmed([local,transient],429))
+        self.assertFalse(confirmed([transient,dict(status='transportError',transportCode='tls_error')],429))
 
     def test_only_remote_io_can_trigger_retry(self):
         task = tasks()[0]
@@ -157,6 +179,36 @@ class SuiteTests(unittest.TestCase):
                     self.assertEqual((result['status'], result['reason']), ('error','solver_pipe'))
                     self.assertNotIn('transportCode',call)
 
+    def test_provider_exception_allowlist_and_journal(self):
+        packet = dict(id='1', role='owner', session=None, body={'max_tokens':384000})
+        async def send(_):
+            self.fail('No solver data expected')
+        for failure, code, transient in [
+                (OSError(errno.EMFILE, 'no descriptors'), 'io_error', False),
+                (OSError(errno.ENFILE, 'system descriptor limit'), 'io_error', False),
+                (OSError(errno.EACCES, 'access'), 'io_error', False),
+                (BrokenPipeError(), 'io_error', False),
+                (ssl.SSLCertVerificationError(), 'tls_error', False),
+                (ssl.SSLError(errno.ECONNRESET, 'invalid TLS'), 'tls_error', False),
+                (socket.gaierror(socket.EAI_NONAME, 'unknown host'), 'dns_error', False),
+                (http.client.BadStatusLine('invalid'), 'http_protocol', False),
+                (http.client.HTTPException(), 'http_protocol', False),
+                (socket.gaierror(socket.EAI_AGAIN, 'temporary'), 'temporary_dns', True),
+                (OSError(errno.ECONNREFUSED, 'refused'), 'connection_refused', True),
+                (OSError(errno.ECONNRESET, 'reset'), 'connection_reset', True),
+                (OSError(errno.ETIMEDOUT, 'timeout'), 'timeout', True),
+                (http.client.RemoteDisconnected(), 'remote_disconnect', True),
+                (http.client.IncompleteRead(b''), 'incomplete_response', True)]:
+            with self.subTest(failure=failure), patch('wire.http.client.HTTPSConnection') as client:
+                broker=Broker('base','offline','dummy',self.root)
+                client.return_value.request.side_effect=failure
+                with patch.object(Broker,'validate',return_value=b'{}'), self.assertRaises(TransportFailure) as caught:
+                    asyncio.run(broker.request(packet,send))
+                self.assertEqual(caught.exception.transient,transient)
+                call=load(self.root/'wire.json')['calls'][0]
+                self.assertEqual(call['transportCode'],code)
+                self.assertEqual(retryable(dict(status='infra',reason='provider',resolved=None,code=code)),transient)
+
     def test_standalone_export_rechecks_grade(self):
         rid = self.protocol['run_id']
         root = self.root / rid
@@ -190,13 +242,15 @@ class SuiteTests(unittest.TestCase):
             main()
             export.assert_called_once()
             export.reset_mock()
-            for case in ('grade','hide','reward','exit','expected','parser'):
+            for case in ('grade','hide','reward','exit','expected','parser','source_mismatch'):
                 with self.subTest(case=case):
                     outcome = dict(original, attempt=original['attempt'].copy(), evidence=original['evidence'].copy())
                     if case == 'grade':
                         outcome['attempt'].update(resolved=False,reason='failed',failed_tests=1)
-                    if case == 'hide':
+                    if case in ('hide', 'source_mismatch'):
                         outcome['attempt'].update(status='error',resolved=None)
+                    if case == 'source_mismatch':
+                        source.write_bytes(source.read_bytes()+b' ')
                     save(folder/'verdict.json',dict(reward='0' if case=='reward' else '1',exit=int(case=='exit')))
                     groups['FAIL_TO_PASS']['success'] = ['unknown'] if case=='expected' else ['x']
                     row['patch_successfully_applied']=case!='parser'
@@ -233,7 +287,7 @@ class SuiteTests(unittest.TestCase):
     def test_seal_rechecks_original_probe_files(self):
         cfg = SimpleNamespace(pins=lambda:{})
         pid = self.fake_probes(self.root)
-        with patch('suite42.probes',return_value=pid), patch('suite42.controls',return_value=[]):
+        with patch('suite42.probes',return_value=pid), patch('suite42.controls',return_value=[]), patch('builtins.print'):
             qualify(cfg,self.root,self.protocol,prepare=True)
             folder = self.root/'probes'/pid
             for f in [folder/'proofs.json',folder/'pocket'/'wire.json']:

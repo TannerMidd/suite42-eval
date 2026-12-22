@@ -69,10 +69,18 @@ def probe_evidence(root, probe_id):
     return dict(probe_id=probe_id, probe_hashes=hashes, probes=proof)
 
 
-def verify_evidence(dataset, task, folder, control):
-    conf = json.loads(_source(task, dataset, 'tests/config.json'))
+def expected_tests(dataset, task):
+    # A changed source is not an invalid candidate verdict. Never downgrade it to an ungraded slot.
+    try:
+        conf = json.loads(_source(task, dataset, 'tests/config.json'))
+        return _expected(task, conf)
+    except (_Invalid, KeyError, ValueError, TypeError) as exc:
+        raise ValueError('Invalid pinned source or test inventory') from exc
+
+
+def verify_evidence(expected, task, folder, control):
     verdict = load(folder / 'verdict.json')
-    return _score(task['id'], _expected(task, conf), load(folder / 'report.json'),
+    return _score(task['id'], expected, load(folder / 'report.json'),
                   verdict['reward'], verdict['exit'], control)
 
 
@@ -80,6 +88,7 @@ def controls(cfg, root, pins, prepare):
     def pair(task):
         receipts = []
         tid = task['id']
+        expected = expected_tests(cfg.dataset, task)
         for name, patch in (('empty', None), ('reference', 'gold')):
             folder = root / 'controls' / tid / name
             image = pins['images'][tid]['grader']
@@ -89,7 +98,7 @@ def controls(cfg, root, pins, prepare):
                 save(folder / 'result.json', result)
                 print(tid, name, result['reason'], flush=True)
             result = load(folder / 'result.json')
-            require(result['status'] == 'graded' and result == verify_evidence(cfg.dataset, task, folder, patch),
+            require(result['status'] == 'graded' and result == verify_evidence(expected, task, folder, patch),
                     f'Control failed: {tid} {name}')
             receipts.append({n: digest((folder / n).read_bytes()) for n in
                              ('result.json', 'verifier.log', 'verdict.json', 'report.json')})
@@ -128,8 +137,9 @@ def interruption(dataset, task, folder):
     if solved.exists():
         seconds = load(solved)['seconds']
         if (folder / 'verdict.json').exists() and (folder / 'report.json').exists():
+            expected = expected_tests(dataset, task)
             try:
-                outcome = verify_evidence(dataset, task, folder, b'')
+                outcome = verify_evidence(expected, task, folder, b'')
             except (_Invalid, KeyError, ValueError, TypeError):
                 outcome = dict(status='error', resolved=None, reason='interrupted_invalid_verdict')
     return dict(**outcome, **stats, seconds=seconds)
@@ -141,7 +151,9 @@ def retryable(attempt):
 
 
 def confirmed(calls, code):
-    return any(c.get('status') == 'transportError' and c.get('transportCode') == code for c in calls)
+    failures = [c.get('transportCode') for c in calls if c.get('status') == 'transportError']
+    return (not any(c.get('status') == 'localError' for c in calls) and code in failures and
+            all(TransportFailure(value).transient for value in failures))
 
 
 def attempt(cfg, folder, slot, task, key, images, expected, on_stats):
@@ -228,8 +240,10 @@ def history(root, protocol, seal, dataset, *, recover=False):
         if retryable(result):
             require(confirmed(calls, result['code']), 'Missing retry evidence')
         if result['status'] == 'graded' or {'report.json','verdict.json'} <= saved['evidence'].keys():
+            task = tasks_by_id[slot['task']]
+            expected = expected_tests(dataset, task)
             try:
-                verdict = verify_evidence(dataset, tasks_by_id[slot['task']], folder, b'')
+                verdict = verify_evidence(expected, task, folder, b'')
             except (_Invalid, KeyError, ValueError, TypeError):
                 require(result['status'] in ('infra', 'error') and not retryable(result),
                         'Invalid grading evidence')
@@ -255,7 +269,7 @@ def run(cfg, root, protocol, pins, data, resume):
         return not attempts or (len(attempts) == 1 and retryable(attempts[0]))
     feed = Feed(root, protocol, rows)
     if not any(map(pending, range(len(slots)))):
-        feed.refresh('complete')
+        feed.finish()
         report(protocol, rows.values(), root / 'public')
         print('No open slots')
         return
@@ -305,7 +319,7 @@ def run(cfg, root, protocol, pins, data, resume):
     finally:
         key = None
     rows = history(root, protocol, seal, cfg.dataset, recover=True)
-    feed.refresh('drained' if stop.is_set() else 'complete')
+    feed.finish()
     report(protocol, rows.values(), root / 'public')
     if stop.is_set():
         raise SystemExit('Drained. Inspect private evidence before resume.')

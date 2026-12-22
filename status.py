@@ -40,6 +40,10 @@ class Feed:
         if values:
             slot['updated_at'] = values[-1].get('ended_at', time.time())
 
+    def finish(self):
+        graded = self.slots and all(s['status'] in ('passed', 'failed') for s in self.slots)
+        self.refresh('complete' if graded else 'drained')
+
     def refresh(self, phase, idx=None, attempts=None, current=None):
         with self.lock:
             if idx is not None:
