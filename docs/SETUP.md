@@ -17,7 +17,9 @@ Solvers have no network or Docker socket. They drop capabilities and mount runti
 
 ## Clients
 
-The published run used Pi Pocket `0.36.12` development commit `ea3460292159c40179c2007ea294a02b15674e14`. It was unavailable from public upstream at publication. The release tag lacks `/api/roam/v1`. The offline `plan` command checks the commit format and manifest, not checkout availability.
+The three non-CLI arms shared the frozen Roam development build `ea3460292159c40179c2007ea294a02b15674e14` (app version `0.36.12`). Pi Pocket and Pocket bare used the standard Pocket session API. Only Pi Roam used `/api/roam/v1`, locally on `this_device` without a remote worker.
+
+This development build was separate from the Pi Pocket releases and unavailable from public upstream at publication. The `v0.36.12` tag lacks the Roam API. Pi Pocket `v0.37.0-beta.1` contains no Roam code. The offline `plan` command checks the commit format and manifest, not checkout availability.
 
 Use a dedicated, clean Git checkout with Roam, app version `0.36.12` and lockfile versions `1.10.0` of `@earendil-works/pi-coding-agent`, `@earendil-works/pi-ai` and `@earendil-works/pi-durable`. Review the commit and dependencies before installation. The runner stages committed app files with `git archive`, not a live profile.
 
@@ -128,7 +130,7 @@ Paid launches recheck the seal. If work remains, enter the key in the masked Zen
 
 Each trial starts at the issue's `base_commit` with the same UTF-8 instruction and a fresh profile. Task order is fixed; the starting arm rotates by task and pass. No automatic approvals or human answers are supplied.
 
-For Pocket bare, an offline CLI captures the initial system text before any provider call. The broker replaces only the bare owner's system text. Mandatory `prompt.ts` remains active. Pocket still manages the conversation and titles. Durable tool order and schemas differ from the CLI. Roam uses `this_device` and a local `/testbed` session.
+For Pocket bare, an offline CLI captures the initial system text before any provider call. The broker replaces only the bare owner's system text. Mandatory `prompt.ts` remains active. Pocket still manages the conversation and titles. Durable tool order and schemas differ from the CLI.
 
 ## Stop, resume and retry
 

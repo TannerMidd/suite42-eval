@@ -59,15 +59,16 @@ python -B suite42.py report "$id"
 ## Harnesses and limits
 
 - **Base Pi:** Pi CLI 1.10.0 with its native prompt and four coding tools.
-- **Pi Pocket:** desktop defaults through the local session API.
-- **Pocket bare:** Pocket with optional modules off, CLI system text and four Pi Durable tools. Its tool schemas differ from the CLI’s.
-- **Pi Roam:** Pocket defaults through the local Roam API, not a remote worker.
+- **Pi Pocket:** the standard Pocket session API with desktop defaults.
+- **Pocket bare:** the same Pocket session API with optional modules off, CLI system text and four Pi Durable tools. Its tool schemas differ from the CLI’s.
+- **Pi Roam:** the local API of the frozen Roam development build, with no remote worker.
 
 All four used `opencode-go/deepseek-v4.1-flash` with high reasoning, up to
 80 requests per attempt, 384,000 output tokens per completion and 45 minutes
 of solver time per attempt.
 
-The run used Pi Pocket development commit `ea346029`. The `v0.36.12` release
-tag lacks the Roam API. You can [configure a compatible checkout or adapt the harnesses](docs/SETUP.md#clients), but that changes the comparison.
+The three non-CLI arms shared development build `ea346029`. Only the Roam arm
+used the Roam API. Pi Pocket `v0.36.12` lacks that API, and `v0.37.0-beta.1`
+contains no Roam code. [Using a different build](docs/SETUP.md#clients) changes the comparison.
 
 [MIT license](LICENSE) · [Credits and external terms](NOTICES.md)
