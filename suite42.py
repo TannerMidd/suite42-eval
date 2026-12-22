@@ -20,7 +20,7 @@ from protocol import ARMS, Config, digest, encode, load, plan, require, save, ta
 from report import report
 from solver import ApprovalRequired, probe, solve
 from status import Feed
-from wire import Broker, Budget, SolverPipeError, TransportFailure, metrics
+from wire import Broker, Budget, SolverPipeError, TransportFailure, confirmed, metrics
 
 
 def sealed(data):
@@ -150,12 +150,6 @@ def retryable(attempt):
             attempt.get('reason') == 'provider' and TransportFailure(attempt.get('code')).transient)
 
 
-def confirmed(calls, code):
-    failures = [c.get('transportCode') for c in calls if c.get('status') == 'transportError']
-    return (not any(c.get('status') == 'localError' for c in calls) and code in failures and
-            all(TransportFailure(value).transient for value in failures))
-
-
 def attempt(cfg, folder, slot, task, key, images, expected, on_stats):
     cfg.check_data(task)
     prompt = (cfg.dataset / task['id'] / 'instruction.md').read_bytes().decode()
@@ -173,7 +167,7 @@ def attempt(cfg, folder, slot, task, key, images, expected, on_stats):
     except SolverPipeError:
         outcome = dict(status='error', resolved=None, reason='solver_pipe')
     except TransportFailure as exc:
-        transient = exc.transient and confirmed(broker.calls, exc.code)
+        transient = exc.transient and confirmed(broker.calls, exc.code, broker.faults)
         outcome = dict(status='infra' if transient else 'error', resolved=None, reason='provider', code=exc.code)
     except (subprocess.SubprocessError, OSError):
         outcome = dict(status='infra', resolved=None, reason='runtime_io')
@@ -235,10 +229,11 @@ def history(root, protocol, seal, dataset, *, recover=False):
         require(saved['claim'] == claim and saved['evidence'] == evidence(folder), 'Attempt drift')
         result = saved['attempt']
         require((result['status'] == 'graded') == (type(result['resolved']) is bool), 'Bad grade state')
-        calls = load(folder / 'wire.json')['calls'] if (folder / 'wire.json').is_file() else []
+        wire = load(folder / 'wire.json') if (folder / 'wire.json').is_file() else {'calls':[]}
+        calls = wire['calls']
         require(all(result[k] == v for k, v in metrics(calls).items()), 'Accounting mismatch')
         if retryable(result):
-            require(confirmed(calls, result['code']), 'Missing retry evidence')
+            require(wire.get('faults') == [] and confirmed(calls, result['code']), 'Missing retry evidence')
         if result['status'] == 'graded' or {'report.json','verdict.json'} <= saved['evidence'].keys():
             task = tasks_by_id[slot['task']]
             expected = expected_tests(dataset, task)

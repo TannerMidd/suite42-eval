@@ -19,6 +19,9 @@ class Captured(Exception):
 class ProtocolError(Exception):
     pass
 
+class ProviderStreamError(ProtocolError):
+    pass
+
 HOST = 'opencode.ai'
 PATH = '/inference/go/openai/v1/chat/completions'
 URL = 'https://' + HOST + PATH
@@ -105,6 +108,13 @@ CORE = ['read', 'bash', 'edit', 'write']
 PI_SCHEMA = '2cf564c1a1db440e7e2f96fc8979cfce312ad24528b169231aa42d1400b80d64'
 
 
+def confirmed(calls, code, faults=()):
+    failures = [c.get('transportCode') for c in calls if c.get('status') == 'transportError']
+    return (not faults and code in failures and
+            all(c.get('status') in ('complete', 'transportError') for c in calls) and
+            all(TransportFailure(value).transient for value in failures))
+
+
 def metrics(calls):
     values = {k: sum(c.get('tokens', {}).get(k, 0) for c in calls) for k in RATES}
     cost = sum(RATES[k] * v for k, v in values.items()) / 1e6
@@ -119,9 +129,17 @@ class Broker:
         self.capture, self.stock_system = capture, None
         self.seconds = 0
         self.on_stats = None
+        self.faults = []
+
+    def fault(self, kind):
+        # Faults before a provider request must veto retries without counting an unsent request.
+        if kind not in self.faults:
+            self.faults.append(kind)
+            self.journal()
 
     def journal(self):
-        save(self.work / 'wire.json', dict(calls=self.calls, profile=self.profile, opening=self.opening))
+        save(self.work / 'wire.json', dict(calls=self.calls, profile=self.profile, opening=self.opening,
+                                          faults=self.faults))
         if self.on_stats:
             self.on_stats(self.calls)
 
@@ -193,10 +211,16 @@ class Broker:
         return encode(body)
 
     async def request(self, packet, send):
-        require(len(self.calls) < LIMITS['requests'], 'Request budget')
-        payload = self.validate(packet)
-        body = packet['body']
-        role = packet['role']
+        try:
+            require(len(self.calls) < LIMITS['requests'], 'Request budget')
+            payload = self.validate(packet)
+            body = packet['body']
+            role = packet['role']
+        except Captured:
+            raise
+        except Exception:
+            self.fault('validationError')
+            raise
         index = sum(c['role'] == role for c in self.calls)
         record = dict(role=role, model=MODEL, max_tokens=body['max_tokens'], thinking=body.get('reasoning_effort'),
                       sha256=digest(payload), status='pending')
@@ -230,6 +254,12 @@ class Broker:
         except OSError as exc:
             record['status'] = 'localError'
             raise SolverPipeError() from exc
+        except ProviderStreamError:
+            record['status'] = 'providerError'
+            raise
+        except Exception:
+            record['status'] = 'protocolError'
+            raise
         except asyncio.CancelledError:
             record['status'] = 'aborted'
             if connection and connection.sock:
@@ -252,6 +282,10 @@ class Broker:
             require(line and len(line) < 4 * 1024 * 1024, 'Missing or oversized event')
             text = line.decode()
             require(not self.key or self.key not in text, 'Rejected unsafe response')
+            if text.startswith('event:') and text[6:].strip() == 'error':
+                raise ProviderStreamError()
+            require(not text.strip() or text.startswith(('data:', ':', 'event:', 'id:', 'retry:')),
+                    'Malformed provider event')
             if text.startswith('data:'):
                 raw = text[5:].strip()
                 if raw == '[DONE]':
@@ -259,10 +293,16 @@ class Broker:
                     await send(dict(type='chunk', id=key, data=text + '\n'))
                     break
                 chunk = json.loads(raw)
-                require('error' not in chunk, 'Provider stream failed')
+                require(isinstance(chunk, dict), 'Invalid provider event')
+                if 'error' in chunk:
+                    raise ProviderStreamError()
+                require(isinstance(chunk.get('choices'), list) or isinstance(chunk.get('usage'), dict),
+                        'Missing provider choices')
                 usage = chunk.get('usage')
                 for choice in chunk.get('choices') or []:
                     usage = choice.get('usage') or usage
+                    if choice.get('finish_reason') == 'error':
+                        raise ProviderStreamError()
                     finish = choice.get('finish_reason') or finish
                     for call in (choice.get('delta') or {}).get('tool_calls') or []:
                         name = (call.get('function') or {}).get('name')

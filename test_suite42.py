@@ -9,11 +9,12 @@ import sys
 from types import SimpleNamespace
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from protocol import ARMS, Config, digest, plan, tasks, save, load, encode
 from suite42 import (attempt, claim_info, confirmed, finish, history, main, probe_evidence,
                      qualify, record_claim, retryable, run, sealed)
+from solver import exchange
 from status import Feed
 from wire import Broker, CORE, MODEL, URL, TransportFailure, count_tokens, metrics
 
@@ -178,6 +179,76 @@ class SuiteTests(unittest.TestCase):
                 if not remote:
                     self.assertEqual((result['status'], result['reason']), ('error','solver_pipe'))
                     self.assertNotIn('transportCode',call)
+
+    def test_unsettled_calls_and_rejected_packets_veto_retry(self):
+        transient = dict(status='transportError',transportCode=429)
+        for status in ('pending','aborted','protocolError','providerError','unknown'):
+            self.assertFalse(confirmed([transient,dict(status=status)],429))
+        self.assertFalse(confirmed([transient],429,['validationError']))
+        self.assertFalse(confirmed([transient],429,['readerError']))
+        self.assertTrue(confirmed([transient,dict(status='complete')],429))
+
+    def test_concurrent_transport_and_nontransient_faults(self):
+        # Enqueue both failures before the supervisor resumes. The first failure must not win a paid retry.
+        async def exercise(order):
+            stream=asyncio.StreamReader()
+            broker=Broker('base','offline','dummy',self.root)
+            connections=[]
+            for kind in order:
+                stream.feed_data(encode(dict(type='request',id=kind,role='owner',session=None,
+                                             body=dict(max_tokens=384000)))+b'\n')
+                if kind == 'validation':
+                    continue
+                conn=Mock()
+                response=conn.getresponse.return_value
+                response.status=429 if kind=='rate' else 200
+                response.readline.side_effect=[{'malformed':b'data: not JSON', 'explicit':b'data: {"error":"private"}',
+                                                'invalid':b'not SSE'}.get(kind,b'')]
+                connections.append(conn)
+            async def drain():
+                pass
+            process=SimpleNamespace(stdout=stream,stdin=SimpleNamespace(write=lambda _:None,drain=drain))
+            async def immediate(fn,*args):
+                return fn(*args)
+            def validate(packet):
+                if packet['id']=='validation':
+                    raise ValueError('bad request')
+                return b'{}'
+            with patch('wire.http.client.HTTPSConnection',side_effect=connections), \
+                 patch('wire.provider_io',immediate), patch.object(broker,'validate',validate):
+                with self.assertRaises(Exception) as raised:
+                    await exchange(process,{'maxRequests':80},broker)
+            self.assertNotIsInstance(raised.exception, TransportFailure)
+            wire=load(self.root/'wire.json')
+            self.assertFalse(confirmed(wire['calls'],429,wire['faults']))
+            self.assertIn('transportError',[c['status'] for c in wire['calls']])
+            self.assertNotIn('pending',[c['status'] for c in wire['calls']])
+            self.assertNotIn('private',(self.root/'wire.json').read_text())
+            if 'validation' in order:
+                self.assertIn('validationError', wire['faults'])
+                self.assertEqual(len(wire['calls']),1)
+            else:
+                status='providerError' if 'explicit' in order else 'protocolError'
+                self.assertIn(status,[c['status'] for c in wire['calls']])
+        for kind in ('malformed','explicit','invalid','validation'):
+            for order in [('rate',kind),(kind,'rate')]:
+                with self.subTest(order=order):
+                    asyncio.run(exercise(order))
+
+    def test_reader_failure_has_separate_journal_evidence(self):
+        async def exercise():
+            stream=asyncio.StreamReader()
+            stream.feed_data(b'bad packet\n')
+            async def drain():
+                pass
+            process=SimpleNamespace(stdout=stream,stdin=SimpleNamespace(write=lambda _:None,drain=drain))
+            broker=Broker('base','offline',None,self.root)
+            with self.assertRaises(ValueError):
+                await exchange(process,{'maxRequests':80},broker)
+            wire=load(self.root/'wire.json')
+            self.assertIn('readerError',wire['faults'])
+            self.assertEqual(wire['calls'],[])
+        asyncio.run(exercise())
 
     def test_provider_exception_allowlist_and_journal(self):
         packet = dict(id='1', role='owner', session=None, body={'max_tokens':384000})

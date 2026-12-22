@@ -8,7 +8,7 @@ import time
 
 from grade import BASE_CHECK
 from protocol import LIMITS, MODEL, digest, require
-from wire import Broker, Budget, Captured
+from wire import Broker, Budget, Captured, ProtocolError, TransportFailure, confirmed
 
 MAX_PACKET = 32 * 1024 * 1024
 INIT = '''
@@ -69,14 +69,24 @@ async def exchange(process, config, broker):
         finally:
             in_flight.pop(key, None)
 
-    async def guarded(job):
+    async def guarded(fn, *args):
         try:
-            await job
+            await fn(*args)
         except Exception as exc:
+            if not isinstance(exc, (TransportFailure, Captured)):
+                try:
+                    broker.fault('readerError' if fn is read else 'requestError')
+                except Exception as journal_error:
+                    exc = journal_error
             await mailbox.put(exc)
 
-    await send(config)
-    reader = asyncio.create_task(guarded(read()))
+    try:
+        await send(config)
+    except Exception:
+        broker.fault('startupError')
+        raise
+    reader = asyncio.create_task(guarded(read))
+    failed = None
     try:
         while True:
             packet = await mailbox.get()
@@ -107,12 +117,30 @@ async def exchange(process, config, broker):
             if len(seen) >= config['maxRequests']:
                 raise Budget('Aggregate request limit')
             seen.add(key)
-            in_flight[key] = asyncio.create_task(guarded(serve(packet)))
+            in_flight[key] = asyncio.create_task(guarded(serve, packet))
+    except TransportFailure as exc:
+        failed = exc
+    except (Captured, ApprovalRequired, Budget):
+        raise
+    except Exception:
+        broker.fault('supervisorError')
+        raise
     finally:
         jobs = [reader, *in_flight.values()]
         for job in jobs:
             job.cancel()
         await asyncio.gather(*jobs, return_exceptions=True)
+
+    # Concurrent calls can settle in either order. Never let a transient failure mask a second fault.
+    while not mailbox.empty():
+        other = mailbox.get_nowait()
+        if not isinstance(other, TransportFailure) or not other.transient:
+            broker.fault('concurrentError')
+    if len(seen) != len(broker.calls):
+        broker.fault('unsettledRequest')
+    if failed.transient and not confirmed(broker.calls, failed.code, broker.faults):
+        raise ProtocolError('Unconfirmed or concurrent provider failure')
+    raise failed
 
 
 async def interact(docker, cid, broker):
