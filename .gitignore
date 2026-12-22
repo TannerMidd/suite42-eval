@@ -4,6 +4,9 @@
 !/README.md
 !/LICENSE
 !/NOTICES.md
+!/docs/
+/docs/*
+!/docs/SETUP.md
 !/manifest.json
 !/grade.py
 !/images.py
