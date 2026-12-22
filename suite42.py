@@ -150,6 +150,13 @@ def retryable(attempt):
             attempt.get('reason') == 'provider' and TransportFailure(attempt.get('code')).transient)
 
 
+def retry_delay(folder, attempt):
+    wire = load(folder / 'wire.json')
+    require(retryable(attempt) and confirmed(wire['calls'], attempt['code'], wire['faults']),
+            'Missing retry evidence')
+    return 60 if any(c.get('transportCode') == 429 for c in wire['calls']) else 30
+
+
 def attempt(cfg, folder, slot, task, key, images, expected, on_stats):
     cfg.check_data(task)
     prompt = (cfg.dataset / task['id'] / 'instruction.md').read_bytes().decode()
@@ -283,8 +290,10 @@ def run(cfg, root, protocol, pins, data, resume):
             while not stop.is_set() and pending(i):
                 attempts = rows.setdefault(i, dict(**slot, attempts=[]))['attempts']
                 n = len(attempts)+1
-                if n == 2 and stop.wait(60 if attempts[0]['code'] == 429 else 30):
-                    return
+                if n == 2:
+                    delay = retry_delay(root / 'claims' / f'{i:03d}-1', attempts[0])
+                    if stop.wait(delay):
+                        return
                 claim = claim_info(protocol['run_id'], seal, i, slot, n)
                 with dispatch:
                     if stop.is_set():

@@ -108,10 +108,15 @@ CORE = ['read', 'bash', 'edit', 'write']
 PI_SCHEMA = '2cf564c1a1db440e7e2f96fc8979cfce312ad24528b169231aa42d1400b80d64'
 
 
+def known_finish(reason):
+    return isinstance(reason, str) and reason in ('stop', 'length', 'tool_calls', 'content_filter', 'function_call')
+
+
 def confirmed(calls, code, faults=()):
     failures = [c.get('transportCode') for c in calls if c.get('status') == 'transportError']
     return (not faults and code in failures and
-            all(c.get('status') in ('complete', 'transportError') for c in calls) and
+            all(c.get('status') == 'transportError' or
+                (c.get('status') == 'complete' and known_finish(c.get('finish'))) for c in calls) and
             all(TransportFailure(value).transient for value in failures))
 
 
@@ -289,22 +294,29 @@ class Broker:
             if text.startswith('data:'):
                 raw = text[5:].strip()
                 if raw == '[DONE]':
-                    require(finish is not None, 'No finish marker')
+                    require(known_finish(finish), 'No recognized finish marker')
                     await send(dict(type='chunk', id=key, data=text + '\n'))
                     break
                 chunk = json.loads(raw)
                 require(isinstance(chunk, dict), 'Invalid provider event')
                 if 'error' in chunk:
                     raise ProviderStreamError()
-                require(isinstance(chunk.get('choices'), list) or isinstance(chunk.get('usage'), dict),
-                        'Missing provider choices')
+                choices = chunk.get('choices', [])
                 usage = chunk.get('usage')
-                for choice in chunk.get('choices') or []:
-                    usage = choice.get('usage') or usage
-                    if choice.get('finish_reason') == 'error':
+                require(isinstance(choices, list) and len(choices) <= 1 and
+                        ('choices' in chunk or isinstance(usage, dict)), 'Invalid provider choices')
+                for choice in choices:
+                    require(isinstance(choice, dict), 'Invalid provider choice')
+                    reason = choice.get('finish_reason')
+                    delta = choice.get('delta', {})
+                    if 'error' in choice or reason == 'error' or (isinstance(delta, dict) and 'error' in delta):
                         raise ProviderStreamError()
-                    finish = choice.get('finish_reason') or finish
-                    for call in (choice.get('delta') or {}).get('tool_calls') or []:
+                    require(isinstance(delta, dict), 'Invalid provider delta')
+                    if reason is not None:
+                        require(known_finish(reason) and finish is None, 'Invalid finish reason')
+                        finish = reason
+                    usage = choice.get('usage') or usage
+                    for call in delta.get('tool_calls') or []:
                         name = (call.get('function') or {}).get('name')
                         if name and re.fullmatch(r'[A-Za-z0-9_-]{1,80}', name):
                             names[call['index']] = name

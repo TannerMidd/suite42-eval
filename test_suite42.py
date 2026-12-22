@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 
 from protocol import ARMS, Config, digest, plan, tasks, save, load, encode
 from suite42 import (attempt, claim_info, confirmed, finish, history, main, probe_evidence,
-                     qualify, record_claim, retryable, run, sealed)
+                     qualify, record_claim, retry_delay, retryable, run, sealed)
 from solver import exchange
 from status import Feed
 from wire import Broker, CORE, MODEL, URL, TransportFailure, count_tokens, metrics
@@ -180,13 +180,22 @@ class SuiteTests(unittest.TestCase):
                     self.assertEqual((result['status'], result['reason']), ('error','solver_pipe'))
                     self.assertNotIn('transportCode',call)
 
+    def test_retry_delay_uses_all_confirmed_responses(self):
+        for codes, delay in [([503,429],60), ([429,503],60), ([502,503],30)]:
+            calls=[dict(status='transportError',transportCode=c) for c in codes]
+            save(self.root/'wire.json',dict(calls=calls,faults=[]))
+            outcome=dict(status='infra',resolved=None,reason='provider',code=codes[0])
+            self.assertEqual(retry_delay(self.root,outcome),delay)
+
     def test_unsettled_calls_and_rejected_packets_veto_retry(self):
         transient = dict(status='transportError',transportCode=429)
         for status in ('pending','aborted','protocolError','providerError','unknown'):
             self.assertFalse(confirmed([transient,dict(status=status)],429))
         self.assertFalse(confirmed([transient],429,['validationError']))
         self.assertFalse(confirmed([transient],429,['readerError']))
-        self.assertTrue(confirmed([transient,dict(status='complete')],429))
+        for invalid in (None, {}, {'error':'private'}, 'unknown', False):
+            self.assertFalse(confirmed([transient,dict(status='complete',finish=invalid)],429))
+        self.assertTrue(confirmed([transient,dict(status='complete',finish='stop')],429))
 
     def test_concurrent_transport_and_nontransient_faults(self):
         # Enqueue both failures before the supervisor resumes. The first failure must not win a paid retry.
@@ -202,8 +211,16 @@ class SuiteTests(unittest.TestCase):
                 conn=Mock()
                 response=conn.getresponse.return_value
                 response.status=429 if kind=='rate' else 200
-                response.readline.side_effect=[{'malformed':b'data: not JSON', 'explicit':b'data: {"error":"private"}',
-                                                'invalid':b'not SSE'}.get(kind,b'')]
+                chunk = {
+                    'malformed': b'data: not JSON',
+                    'explicit': b'data: {"error":"private"}',
+                    'invalid': b'not SSE',
+                    'object_finish': b'data: {"choices":[{"finish_reason":{"error":"private"}}]}',
+                    'unknown_finish': b'data: {"choices":[{"finish_reason":"private"}]}',
+                    'choice_error': b'data: {"choices":[{"error":"private","finish_reason":"stop"}]}',
+                    'delta_error': b'data: {"choices":[{"delta":{"error":"private"},"finish_reason":"stop"}]}',
+                }.get(kind,b'')
+                response.readline.side_effect=[chunk,b'data: [DONE]']
                 connections.append(conn)
             async def drain():
                 pass
@@ -228,9 +245,12 @@ class SuiteTests(unittest.TestCase):
                 self.assertIn('validationError', wire['faults'])
                 self.assertEqual(len(wire['calls']),1)
             else:
-                status='providerError' if 'explicit' in order else 'protocolError'
+                explicit = set(order).intersection({'explicit','choice_error','delta_error'})
+                status='providerError' if explicit else 'protocolError'
                 self.assertIn(status,[c['status'] for c in wire['calls']])
-        for kind in ('malformed','explicit','invalid','validation'):
+                self.assertNotIn('complete',[c['status'] for c in wire['calls']])
+        for kind in ('malformed','explicit','invalid','validation','object_finish','unknown_finish',
+                     'choice_error','delta_error'):
             for order in [('rate',kind),(kind,'rate')]:
                 with self.subTest(order=order):
                     asyncio.run(exercise(order))
