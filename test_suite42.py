@@ -67,7 +67,7 @@ class SuiteTests(unittest.TestCase):
             broker = Broker('base','offline',None,self.root)
             record = {}
             lines = iter([b'data: ' + encode({'usage': {'completion_tokens':1},
-                          'choices':[{'finish_reason':'stop'}]}), b'data: [DONE]'])
+                          'choices':[{'finish_reason':'stop'}]}) + b'\n', b'\n', b'data: [DONE]\n',b'\n'])
             async def read():
                 return next(lines)
             async def send(_):
@@ -159,7 +159,8 @@ class SuiteTests(unittest.TestCase):
                 conn = http.return_value
                 response = conn.getresponse.return_value
                 response.status = 429 if failure == 'remote-http' else 200
-                response.readline.side_effect = [b'data: {"choices":[{"finish_reason":"stop"}]}', b'data: [DONE]']
+                response.readline.side_effect = [b'data: {"choices":[{"finish_reason":"stop"}]}\n',
+                                                 b'\n', b'data: [DONE]\n', b'\n']
                 if failure == 'remote-read':
                     response.readline.side_effect = ConnectionResetError()
                 elif failure == 'remote-request':
@@ -231,8 +232,18 @@ class SuiteTests(unittest.TestCase):
                     'hidden_cr': (b':x\r\rdata: {"choices":[{"finish_reason":{"error":"private"},'
                                   b'"finish_reason":null}]}\r\r\n'),
                 }.get(kind,b'')
-                extra = [b'data: {"choices":[{"finish_reason":"stop"}]}\n'] if kind=='hidden_cr' else []
-                response.readline.side_effect=[chunk,*extra,b'data: [DONE]']
+                stop = b'data: {"choices":[{"finish_reason":"stop"}]}\n'
+                done = b'data: [DONE]\n'
+                if kind == 'joined':
+                    lines = [stop,done,b'\n']
+                elif kind in ('extra_before', 'extra_after'):
+                    invalid = b'data:  [DONE]\n' if kind=='extra_before' else b'data: [DONE] \n'
+                    lines = [stop,b'\n',invalid,b'\n']
+                elif kind == 'hidden_cr':
+                    lines = [chunk,b'\n',stop,b'\n',done,b'\n']
+                else:
+                    lines = [chunk+b'\n',b'\n',done,b'\n']
+                response.readline.side_effect=lines
                 connections.append(conn)
             async def drain():
                 pass
@@ -263,7 +274,8 @@ class SuiteTests(unittest.TestCase):
                 self.assertNotIn('complete',[c['status'] for c in wire['calls']])
         for kind in ('malformed','explicit','invalid','validation','object_finish','unknown_finish',
                      'choice_error','delta_error','duplicate_finish','duplicate_delta',
-                     'duplicate_choices','invalid_constant','hidden_cr','filtered','network_stop'):
+                     'duplicate_choices','invalid_constant','hidden_cr','filtered','network_stop',
+                     'joined','extra_before','extra_after'):
             for order in [('rate',kind),(kind,'rate')]:
                 with self.subTest(order=order):
                     asyncio.run(exercise(order))
@@ -272,7 +284,7 @@ class SuiteTests(unittest.TestCase):
         async def exercise():
             broker=Broker('base','offline',None,self.root)
             lines=iter([b':keepalive\r\n',b'\r\n',b'data: {"choices":[{"finish_reason":"stop"}]}\r\n',
-                        b'\r\n',b'data: [DONE]\r\n',b':hidden\r'])
+                        b'\r\n',b'data: [DONE]\r\n',b'\r\n',b':hidden\r'])
             sent=[]
             async def read():
                 return next(lines)
@@ -284,6 +296,24 @@ class SuiteTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'Embedded CR'):
                 await broker.forward(read,'bad',send,{})
             self.assertFalse(any('hidden' in p.get('data','') for p in sent))
+        asyncio.run(exercise())
+
+    def test_multiline_provider_json_waits_for_event_boundary(self):
+        async def exercise():
+            broker = Broker('base','offline',None,self.root)
+            lines = iter([b'event: message\n',b'data: {"choices":\n',b':interleaved comment\n',
+                          b'data:[{"finish_reason":"stop"}]}\n',b'\n',b'data:[DONE]\n',b'\n'])
+            sent=[]
+            async def read():
+                return next(lines)
+            async def send(packet):
+                if packet['type']=='chunk':
+                    sent.append(packet['data'])
+            record={}
+            await broker.forward(read,'ok',send,record)
+            self.assertEqual(record['status'],'complete')
+            self.assertEqual(sent,['data: {"choices":\ndata: [{"finish_reason":"stop"}]}\n\n',
+                                   'data: [DONE]\n\n'])
         asyncio.run(exercise())
 
     def test_reader_failure_has_separate_journal_evidence(self):

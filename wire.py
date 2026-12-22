@@ -246,9 +246,10 @@ class Broker:
         connection = None
         try:
             if self.key is None:
-                stream = iter(synthetic(index if role == 'owner' else 5, body))
+                stream = (line for event in synthetic(index if role == 'owner' else 5, body)
+                          for line in event.encode().splitlines(keepends=True))
                 async def read():
-                    return next(stream, '').encode()
+                    return next(stream, b'')
             else:
                 connection = http.client.HTTPSConnection(HOST, timeout=LIMITS['broker'])
                 headers = {'Authorization': 'Bearer ' + self.key, 'Content-Type': 'application/json',
@@ -290,27 +291,53 @@ class Broker:
                 connection.close()
             self.journal()
 
+    async def event(self, read):
+        # Match the SDK: only an empty physical line dispatches an event. Join data fields with LF.
+        fields = []
+        event = ''
+        size = 0
+        while True:
+            try:
+                line = await read()
+            except TransportFailure:
+                if fields or event:
+                    raise ProtocolError('Unterminated provider event') from None
+                raise
+            size += len(line)
+            require(line and size < 4 * 1024 * 1024, 'Missing or oversized event')
+            require(b'\r' not in line.removesuffix(b'\r\n'), 'Embedded CR in provider stream')
+            require(line.endswith(b'\n') and b'\n' not in line[:-1], 'Invalid SSE line framing')
+            text = line[:-1].removesuffix(b'\r').decode()
+            require(not self.key or self.key not in text, 'Rejected unsafe response')
+            if text == '':
+                if not fields and not event:
+                    size = 0
+                    continue
+                require(fields and event in ('', 'message'), 'Unsupported provider event')
+                return '\n'.join(fields), ''.join('data: ' + field + '\n' for field in fields) + '\n'
+            if text.startswith(':'):
+                continue
+            field, _, value = text.partition(':')
+            value = value.removeprefix(' ')
+            require(field in ('data', 'event', 'id', 'retry'), 'Malformed provider event')
+            if field == 'event':
+                if value == 'error':
+                    raise ProviderStreamError()
+                event = value
+            elif field == 'data':
+                fields.append(value)
+
     async def forward(self, read, key, send, record):
         await send(dict(type='response', id=key, status=200))
         names = {}
         finish = None
         while True:
-            line = await read()
-            require(line and len(line) < 4 * 1024 * 1024, 'Missing or oversized event')
-            # The SDK also splits on bare CR. Never forward a hidden second line past the LF-based reader.
-            require(b'\r' not in line.removesuffix(b'\r\n'), 'Embedded CR in provider stream')
-            text = line.decode()
-            require(not self.key or self.key not in text, 'Rejected unsafe response')
-            if text.startswith('event:') and text[6:].strip() == 'error':
-                raise ProviderStreamError()
-            require(not text.strip() or text.startswith(('data:', ':', 'event:', 'id:', 'retry:')),
-                    'Malformed provider event')
-            if text.startswith('data:'):
-                raw = text[5:].strip()
-                if raw == '[DONE]':
-                    require(known_finish(finish), 'No recognized finish marker')
-                    await send(dict(type='chunk', id=key, data=text + '\n'))
-                    break
+            raw, text = await self.event(read)
+            if raw == '[DONE]':
+                require(known_finish(finish), 'No recognized finish marker')
+                await send(dict(type='chunk', id=key, data=text))
+                break
+            else:
                 chunk = json.loads(raw, object_pairs_hook=event_object, parse_constant=invalid_number)
                 require(isinstance(chunk, dict), 'Invalid provider event')
                 if 'error' in chunk:
