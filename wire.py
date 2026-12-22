@@ -120,7 +120,8 @@ def invalid_number(_):
 
 
 def known_finish(reason):
-    return isinstance(reason, str) and reason in ('stop', 'length', 'tool_calls', 'content_filter', 'function_call')
+    # Match pi-ai 1.10.0 mapStopReason: filtered and provider network stops are model errors.
+    return isinstance(reason, str) and reason in ('stop', 'end', 'length', 'tool_calls', 'function_call')
 
 
 def confirmed(calls, code, faults=()):
@@ -296,6 +297,8 @@ class Broker:
         while True:
             line = await read()
             require(line and len(line) < 4 * 1024 * 1024, 'Missing or oversized event')
+            # The SDK also splits on bare CR. Never forward a hidden second line past the LF-based reader.
+            require(b'\r' not in line.removesuffix(b'\r\n'), 'Embedded CR in provider stream')
             text = line.decode()
             require(not self.key or self.key not in text, 'Rejected unsafe response')
             if text.startswith('event:') and text[6:].strip() == 'error':
@@ -320,7 +323,8 @@ class Broker:
                     require(isinstance(choice, dict), 'Invalid provider choice')
                     reason = choice.get('finish_reason')
                     delta = choice.get('delta', {})
-                    if 'error' in choice or reason == 'error' or (isinstance(delta, dict) and 'error' in delta):
+                    if ('error' in choice or reason in ('error', 'content_filter', 'network_error') or
+                            (isinstance(delta, dict) and 'error' in delta)):
                         raise ProviderStreamError()
                     require(isinstance(delta, dict), 'Invalid provider delta')
                     if reason is not None:

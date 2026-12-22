@@ -193,7 +193,7 @@ class SuiteTests(unittest.TestCase):
             self.assertFalse(confirmed([transient,dict(status=status)],429))
         self.assertFalse(confirmed([transient],429,['validationError']))
         self.assertFalse(confirmed([transient],429,['readerError']))
-        for invalid in (None, {}, {'error':'private'}, 'unknown', False):
+        for invalid in (None, {}, {'error':'private'}, 'unknown', False, 'content_filter', 'network_error'):
             self.assertFalse(confirmed([transient,dict(status='complete',finish=invalid)],429))
         self.assertTrue(confirmed([transient,dict(status='complete',finish='stop')],429))
 
@@ -217,6 +217,8 @@ class SuiteTests(unittest.TestCase):
                     'invalid': b'not SSE',
                     'object_finish': b'data: {"choices":[{"finish_reason":{"error":"private"}}]}',
                     'unknown_finish': b'data: {"choices":[{"finish_reason":"private"}]}',
+                    'filtered': b'data: {"choices":[{"finish_reason":"content_filter"}]}',
+                    'network_stop': b'data: {"choices":[{"finish_reason":"network_error"}]}',
                     'choice_error': b'data: {"choices":[{"error":"private","finish_reason":"stop"}]}',
                     'delta_error': b'data: {"choices":[{"delta":{"error":"private"},"finish_reason":"stop"}]}',
                     'duplicate_finish': (b'data: {"choices":[{"finish_reason":{"error":"private"},'
@@ -226,8 +228,11 @@ class SuiteTests(unittest.TestCase):
                     'duplicate_choices': (b'data: {"choices":[{"error":"private"}],'
                                           b'"choices":[{"finish_reason":"stop"}]}'),
                     'invalid_constant': b'data: {"choices":[{"finish_reason":"stop","index":NaN}]}',
+                    'hidden_cr': (b':x\r\rdata: {"choices":[{"finish_reason":{"error":"private"},'
+                                  b'"finish_reason":null}]}\r\r\n'),
                 }.get(kind,b'')
-                response.readline.side_effect=[chunk,b'data: [DONE]']
+                extra = [b'data: {"choices":[{"finish_reason":"stop"}]}\n'] if kind=='hidden_cr' else []
+                response.readline.side_effect=[chunk,*extra,b'data: [DONE]']
                 connections.append(conn)
             async def drain():
                 pass
@@ -252,16 +257,34 @@ class SuiteTests(unittest.TestCase):
                 self.assertIn('validationError', wire['faults'])
                 self.assertEqual(len(wire['calls']),1)
             else:
-                explicit = set(order).intersection({'explicit','choice_error','delta_error'})
+                explicit = set(order).intersection({'explicit','choice_error','delta_error','filtered','network_stop'})
                 status='providerError' if explicit else 'protocolError'
                 self.assertIn(status,[c['status'] for c in wire['calls']])
                 self.assertNotIn('complete',[c['status'] for c in wire['calls']])
         for kind in ('malformed','explicit','invalid','validation','object_finish','unknown_finish',
                      'choice_error','delta_error','duplicate_finish','duplicate_delta',
-                     'duplicate_choices','invalid_constant'):
+                     'duplicate_choices','invalid_constant','hidden_cr','filtered','network_stop'):
             for order in [('rate',kind),(kind,'rate')]:
                 with self.subTest(order=order):
                     asyncio.run(exercise(order))
+
+    def test_sse_crlf_allowed_but_bare_cr_never_forwarded(self):
+        async def exercise():
+            broker=Broker('base','offline',None,self.root)
+            lines=iter([b':keepalive\r\n',b'\r\n',b'data: {"choices":[{"finish_reason":"stop"}]}\r\n',
+                        b'\r\n',b'data: [DONE]\r\n',b':hidden\r'])
+            sent=[]
+            async def read():
+                return next(lines)
+            async def send(packet):
+                sent.append(packet)
+            record={}
+            await broker.forward(read,'ok',send,record)
+            self.assertEqual(record['status'],'complete')
+            with self.assertRaisesRegex(ValueError,'Embedded CR'):
+                await broker.forward(read,'bad',send,{})
+            self.assertFalse(any('hidden' in p.get('data','') for p in sent))
+        asyncio.run(exercise())
 
     def test_reader_failure_has_separate_journal_evidence(self):
         async def exercise():
